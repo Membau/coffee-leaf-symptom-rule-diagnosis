@@ -134,4 +134,5 @@ python webapp\manage.py runserver 8000
   2. Bổ sung nhãn **`V_large_necrotic_blight`** (mảng cháy hoại tử nâu đen lớn đặc trưng của Thán thư) tách khỏi đốm nâu nhỏ.
   3. Ưu tiên xếp hạng Tầng 2 theo **`Effective Confidence × Lift`** để bệnh đặc hiệu có `Lift` cao (Đốm mắt cua, Sâu vẽ bùa, Phoma/Thán thư) không bị lấn át bởi lớp phổ biến (Gỉ sắt).
 #   c o f f e e - l e a f - s y m p t o m - r u l e - d i a g n o s i s  
+ #   c o f f e e - l e a f - s y m p t o m - r u l e - d i a g n o s i s  
  
