@@ -1,138 +1,141 @@
-# Hệ Thống Nhận Diện Triệu Chứng Lá Cà Phê & Khai Phá Luật Chẩn Đoán Bệnh Lý (Tây Nguyên)
+# Coffee Leaf Symptom Detection & Rule-Based Diagnosis (Central Highlands)
 
-Hệ thống AI lai (**Hybrid Neuro-Symbolic AI / Concept Bottleneck**) kết hợp **Thị giác máy đa nhãn (Multi-label Computer Vision)**, **Khai phá Luật Kết Hợp (Association Rule Mining — Apriori)** và **Hệ chuyên gia hỏi đáp phân giải nhập nhằng (Expert Disambiguation)** phục vụ chẩn đoán bệnh hại & thiếu dinh dưỡng cây cà phê Tây Nguyên.
+![Python](https://img.shields.io/badge/Python-3.11-blue?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-2.6%20CUDA-ee4c2c?logo=pytorch&logoColor=white)
+![timm](https://img.shields.io/badge/Backbone-EfficientNet--B0-green)
+![Data Mining](https://img.shields.io/badge/Data%20Mining-Apriori%20%2B%20Fuzzy%20Rules-orange)
+![Django](https://img.shields.io/badge/Web%20Demo-Django%205.2-092e20?logo=django&logoColor=white)
+
+Hệ thống **Hybrid Neuro-Symbolic AI (Concept Bottleneck)** phục vụ nhận diện **triệu chứng thị giác sơ cấp trên lá cà phê** và **khai phá luật kết hợp (Apriori)** kết hợp **luật chuyên gia nông học** để chẩn đoán bệnh hại & thiếu dinh dưỡng cây cà phê Tây Nguyên.
 
 ---
 
-## 1. Kiến Trúc Tổng Thể (3 Tầng)
+## Kiến Trúc Hệ Thống (3 Tầng)
 
-```text
-[Ảnh chụp lá cà phê]
-        │
-        ▼
-┌────────────────────────────────────────────────────────────────────┐
-│ TẦNG 1: THỊ GIÁC MÁY ĐA NHÃN (EfficientNet-B0 — PyTorch / timm)   │
-│ Không đoán thẳng tên bệnh; chỉ trích xuất tập triệu chứng thị giác │
-│ sơ cấp (V_*) kèm xác suất liên tục [0.0 – 1.0].                    │
-└────────────────────────────────────────────────────────────────────┘
-        │  (Tập triệu chứng + xác suất thật all_scores)
-        ▼
-┌────────────────────────────────────────────────────────────────────┐
-│ TẦNG 2: KHAI PHÁ & SUY DIỄN LUẬT KẾT HỢP (Apriori + Fuzzy Scoring) │
-│ • Luật Apriori khai phá tự động: {Triệu chứng} ⇒ {Bệnh lý}         │
-│   với các độ đo Support, Confidence, Lift, Conviction.             │
-│ • Fuzzy Weighted Confidence + Dominance Check (chống chốt nhầm).   │
-└────────────────────────────────────────────────────────────────────┘
-        │  (Khi còn nhập nhằng hoặc gặp triệu chứng dinh dưỡng/rễ)
-        ▼
-┌────────────────────────────────────────────────────────────────────┐
-│ TẦNG 3: LUẬT CHUYÊN GIA & HỎI ĐÁP PHÂN GIẢI (E01–E08 / AR01–AR16)  │
-│ Áp dụng 5 luật phân giải xung đột (CR01–CR05) từ tài liệu nông học │
-│ benh&dinhduong.docx để hỏi xác minh ngữ cảnh (lá già/lá non,       │
-│ mặt dưới lá, rễ) và chốt chẩn đoán cuối cùng.                      │
-└────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+    A["Ảnh lá cà phê"] --> B["Tầng 1: Vision (EfficientNet-B0 Multi-label)\nTrích xuất 9 triệu chứng thị giác V_*"]
+    B --> C["Tầng 2: Apriori + Fuzzy Rule Scoring\n50 luật kết hợp (Support, Confidence, Lift)"]
+    C --> D["Tầng 3: Expert Disambiguation (E01–E08)\nLuật AR01–AR16 & CR01–CR05 (16 bệnh & dinh dưỡng)"]
+    D --> E["Chẩn đoán cuối cùng + Giải thích minh bạch"]
 ```
 
----
-
-## 2. Các Kỹ Thuật Đã Sử Dụng
-
-### 2.1. Chuẩn Hóa Tri Thức & Dữ Liệu Đa Nguồn
-- **Nguồn tri thức nông học:** Trích xuất 16 bệnh lý & thiếu dinh dưỡng từ `benh&dinhduong.docx` (5 bệnh lá/cành/quả, 2 bệnh rễ/cổ rễ, 9 nguyên tố đa–trung–vi lượng) + bổ sung 5 tác nhân thực địa Tây Nguyên (rệp sáp, sâu vẽ bùa, mọt đục cành, nấm bồ hóng, cháy nắng).
-- **Tách bạch `modality` (`labels.csv`):** Phân tách rõ nhãn cho **Vision** (`vision`), nhãn kết hợp (`both`), và nhãn chỉ hỏi qua **Chatbot** (`chat_only`: triệu chứng dưới lòng đất như rễ thối/u sưng, mùa vụ) để không gây nhiễu mô hình ảnh 2D.
-- **Tập dữ liệu huấn luyện (2.891 ảnh):**
-  - **RoCoLe (1.393 ảnh):** Parse tự động từ `RoCoLE-json.json` (hỗ trợ đa định dạng JSON/CSV/COCO/VOC XML), lọc bỏ `red_spider_mite`, kiểm tra toàn vẹn ảnh bằng Pillow.
-  - **BRACOL (1.401 ảnh đa nhãn):** Khôi phục trực tiếp từ local ZIP headers (`PK\x03\x04`) đối với file Mendeley thiếu EOCD; chứa 332 ảnh đa triệu chứng trên cùng 1 lá (`rust`, `cercospora`, `miner`, `phoma`, `healthy`).
-  - **Ảnh thực địa Tây Nguyên (`dataset_caphe_taynguyen/`, 97 ảnh sạch):** Tự động cắt 8% viền ngoài loại bỏ logo/watermark góc, chia **70% Train (`×4` oversample) / 30% Real-world Test Set**.
-- **Pre-cached Resizing (`.cache/images_256/`):** Lưu sẵn bản `256×256` JPEG (`quality=95`) giúp loại bỏ nghẽn cổ chai CPU decode ảnh 4K, tăng tốc huấn luyện gấp 5–8 lần mà giữ nguyên 100% ảnh gốc.
-
-### 2.2. Gán Nhãn Triệu Chứng Tự Động (Teacher–Student VLM Distillation)
-- **VLM Auto-Labeling (`auto_label_symptoms.py`):** Sử dụng mô hình đa phương thức local qua **Ollama** (`gemma4:12b` / `qwen2.5vl:7b`) với Structured JSON Output (`format="json"`, `temperature=0.1`) để tự động gán đa triệu chứng thị giác thuần túy (`visual_symptoms.csv`), hỗ trợ **checkpoint & auto-resume sau từng ảnh**.
-- **Hybrid Ground-Truth Fusion:** Kết hợp nhãn triệu chứng thị giác từ VLM với nhãn ground-truth đặc hiệu từ BRACOL (`miner → V_white_tunnels`, `cercospora → V_eyespot_halo`) và lọc lớp siêu hiếm `< 50` mẫu để cân bằng tập huấn luyện (8 lớp triệu chứng, từ 129 đến 1.239 mẫu/lớp).
-- **Chia dữ liệu phân tầng (`StratifiedShuffleSplit`):** Tỷ lệ **70% Train / 15% Val / 15% Test** (`random_state=42`) có cơ chế gộp khóa phân tầng an toàn cho các tổ hợp multi-label hiếm.
-
-### 2.3. Huấn Luyện Thị Giác Máy (`EfficientNet-B0` Multi-label)
-- **Backbone:** `efficientnet_b0` pretrained ImageNet (`timm`), đầu ra multi-label với `BCEWithLogitsLoss` (hỗ trợ chuyển đổi linh hoạt sang single-label `CrossEntropyLoss`).
-- **Xử lý mất cân bằng dữ liệu (Dampened `pos_weight`):** Dùng công thức kẹp trần $\text{pos\_weight} = \text{clip}(\sqrt{N_{\text{neg}} / N_{\text{pos}}},\ 1.0,\ 3.0)$ thay vì `neg/pos` thuần nhằm cân bằng Precision và Recall (kéo Test Macro F1 tăng từ `0.3806` lên `0.6472`, Best Val F1 `0.6729`).
-- **Augmentation chống Domain Shift & Logo:** `RandomResizedCrop(224, scale=(0.65, 1.0))` + `RandomHorizontalFlip` + `RandomVerticalFlip` + `RandomRotation(30°)` + `ColorJitter` + `RandomErasing(p=0.25)` + ImageNet Normalize.
-- **Tối ưu phần cứng GPU (RTX 4060 8GB / Colab T4 16GB):** Mixed Precision Training (`torch.amp.autocast` + `GradScaler`), `AdamW` (`lr=3e-4`, `weight_decay=1e-4`), `CosineAnnealingLR`, `persistent_workers=True`, `pin_memory=True`.
-
-### 2.4. Khai Phá Luật Kết Hợp & Suy Diễn (Data Mining)
-- **Thuật toán Apriori (`mine_rules.py`):** Khai phá luật kết hợp `{Tập triệu chứng thị giác (1–3 nhãn)} ⇒ {Bệnh lý}` trên tập Train, tính đầy đủ `Support`, `Confidence`, `Lift`, `Conviction` (khai phá 33 luật mạnh, đạt Test Macro F1 **`0.8167 – 0.8216`**, Micro F1 **`0.8234`**).
-- **Fuzzy Weighted Rule Scoring (`diagnose.py`):** Thay vì cắt nhị phân cứng `0/1`, tính độ chắc chắn thực tế:
-  $$\text{Effective Confidence} = \text{Rule\_Conf} \times \min_{s \in \text{Antecedent}} P(s \mid \text{image})$$
-- **Dominance Check & Expert Rules (`E01–E08`, `AR01–AR16`, `CR01–CR05`):**
-  - `DOM_BROWN`: Hạ chẩn đoán Gỉ sắt khi `V_brown_black_spots > V_yellow_orange_spots` và `V_yellow_orange_spots < 0.75`.
-  - `AR02_BLIGHT` / `E08`: Phát hiện Bệnh Thán thư (*Colletotrichum*) khi cháy mép nặng (`>= 85%`) kết hợp mảng hoại tử nâu đen (`>= 80%`).
-  - Hệ thống câu hỏi tương tác 1-click phân giải xung đột `CR01–CR05` cho toàn bộ 16 bệnh & thiếu dinh dưỡng.
-
-### 2.5. Giao Diện Web Demo & Debug (`webapp/` — Django 5.2)
-- **4 Tab chuyên biệt:**
-  1. **Chẩn đoán ảnh (`/`):** Upload ảnh hoặc chọn ảnh mẫu, thanh trượt chỉnh trực tiếp `Vision Threshold` & `Rule Confidence`, xem xác suất 8 triệu chứng, luật Apriori, nút bấm xác minh `E01–E08` và Raw JSON.
-  2. **Bảng luật (`/rules/`):** Tra cứu & lọc toàn bộ luật Apriori + 8 luật chuyên gia.
-  3. **Biểu đồ & Đánh giá (`/metrics/`):** Hiển thị `training_curves.png`, `confusion_matrix.png`, `symptom_disease_heatmap.png`, báo cáo tập Test và `label_map.json`.
-  4. **Debug Logs (`/logs/`):** Ghi nhật ký JSONL tự động (`outputs/inference_logs.jsonl`) gồm thời gian suy diễn (`ms`), ngưỡng đã thử và `all_scores`.
+- **Tầng 1 (Thị giác máy đa nhãn):** Không đoán thẳng tên bệnh; chỉ trích xuất **9 triệu chứng thị giác độc lập** (`V_rust_powder`, `V_yellow_chlorosis`, `V_large_necrotic_blight`, `V_eyespot_halo`, `V_white_tunnels`, `V_brown_black_spots`, `V_margin_yellow_scorch`, `V_holes_torn`, `V_healthy_green`).
+- **Tầng 2 (Khai phá Luật Kết Hợp Apriori + Fuzzy Scoring):** Tự động khai phá luật `{Tập triệu chứng} ⇒ {Bệnh lý}`, tính độ tin cậy hiệu dụng $\text{Effective Conf} = \text{Rule\_Conf} \times \min_{s} P(s \mid \text{image})$, ưu tiên xếp hạng theo $\text{Effective Conf} \times \log_2(1 + \text{Lift})$ và áp dụng kiểm tra ưu thế triệu chứng (*chặn chốt nhầm Bệnh gỉ sắt khi không có bột gỉ cam `V_rust_powder`*).
+- **Tầng 3 (Hệ chuyên gia hỏi đáp phân giải):** 8 luật tương tác (`E01–E08`) xây dựng từ tài liệu nông học `benh&dinhduong.docx` (phủ đủ 16 bệnh & thiếu dinh dưỡng đa–trung–vi lượng qua 5 luật phân giải xung đột `CR01–CR05`).
 
 ---
 
-## 3. Cấu Trúc Thư Mục Dự Án
+## Kết Quả Thực Nghiệm (Tiến Hóa V0 → V1 → V2)
+
+Huấn luyện và đánh giá trên **2.979 mẫu** (từ **RoCoLe** + **BRACOL** + ảnh thực địa **Tây Nguyên**, chia phân tầng 70% Train / 15% Val / 15% Test):
+
+| Chỉ số đánh giá (Tập Test) | V0 (VLM thô) | V1 (Hybrid Fusion) | **V2 (Tách bạch nhãn gốc)** |
+| :--- | :-: | :-: | :-: |
+| **Tầng 1 — Vision `Macro F1`** | `0.3806` | `0.6472` | **`0.7266`** *(Weighted: `0.7922`, Samples: `0.8247`)* |
+| ↳ `V_healthy_green` | `0.8047` | `0.8544` | **`0.9742`** |
+| ↳ `V_rust_powder` *(Ổ bột gỉ cam)* | — | — | **`0.9393`** (Precision `94.2%`, Recall `93.7%`) |
+| ↳ `V_large_necrotic_blight` *(Thán thư/Phoma)* | — | — | **`0.9123`** (Precision `91.2%`, Recall `91.2%`) |
+| ↳ `V_white_tunnels` *(Sâu vẽ bùa)* | `0.0000` | `0.8515` | **`0.8283`** |
+| **Tầng 2 — Luật Apriori `Macro F1`** | `0.4160` (10 luật) | `0.8167` (33 luật) | **`0.9432`** (**50 luật**, Micro F1: **`0.9156`**) |
+| ↳ `Bệnh khô cành / Thán thư (Phoma)` | `0.4557` | `0.4368` | **`0.8769`** *(Recall `100%`)* |
+| ↳ `Đốm mắt cua` / `Sâu vẽ bùa` / `Khỏe mạnh` | `0.00 / 0.00 / 0.85` | `1.00 / 1.00 / 0.88` | **`1.0000 / 1.0000 / 1.0000`** |
+
+### Biểu Đồ Đánh Giá
+
+<p align="center">
+  <img src="outputs/training_curves.png" alt="Training Curves" width="90%" />
+</p>
+<p align="center">
+  <img src="outputs/confusion_matrix.png" alt="Confusion Matrix" width="95%" />
+</p>
+<p align="center">
+  <img src="outputs/symptom_disease_heatmap.png" alt="Symptom-Disease Heatmap" width="85%" />
+</p>
+
+---
+
+## Kỹ Thuật Cốt Lõi Đã Áp Dụng
+
+- **VLM Teacher–Student Auto-Labeling (`auto_label_symptoms.py`):** Gán nhãn đa triệu chứng sơ cấp bằng Ollama (`qwen2.5vl:7b` / `gemma4:12b`) với Structured JSON Output và cơ chế checkpoint/auto-resume từng ảnh.
+- **Disentangled Symptom Labeling (V2):** Tách rạch ròi `V_rust_powder` (bột gỉ cam) khỏi `V_yellow_chlorosis` (mảng lá úa vàng) và bổ sung `V_large_necrotic_blight` để loại bỏ nhầm lẫn giữa lá vàng quanh vết Thán thư/Đốm mắt cua với Bệnh gỉ sắt.
+- **Tối ưu huấn luyện GPU (`train.py` & `dataset.py`):** `EfficientNet-B0` (`timm`) + Mixed Precision (`torch.amp.autocast` + `GradScaler`) + `AdamW` + `CosineAnnealingLR` + Dampened `pos_weight = clip(sqrt(neg/pos), 1.0, 3.0)` + `RandomResizedCrop` + `RandomErasing` chống Domain Shift nền trắng và logo góc.
+- **Khai phá Luật Kết Hợp (`mine_rules.py` & `diagnose.py`):** Apriori trên giao dịch đa nhãn (Support, Confidence, Lift, Conviction), suy diễn Fuzzy Weighted Confidence xếp hạng theo `Lift`, và hệ câu hỏi phân giải xung đột `CR01–CR05`.
+- **Web Demo & Debug (`webapp/` — Django 5.2):** 4 tab chuyên biệt gồm *Chẩn đoán 3 tầng & tinh chỉnh ngưỡng*, *Tra cứu bảng luật*, *Xem biểu đồ đánh giá*, và *Debug Logs JSONL*.
+
+---
+
+## Cài Đặt & Sử Dụng
+
+### 1. Cài đặt môi trường
+```bash
+git clone https://github.com/<your-username>/coffee-leaf-symptom-rule-diagnosis.git
+cd coffee-leaf-symptom-rule-diagnosis
+
+python -m venv venv
+# Windows PowerShell:
+.\venv\Scripts\Activate.ps1
+# Linux / macOS:
+# source venv/bin/activate
+
+# Cài PyTorch CUDA 12.4 (hoặc bản CPU nếu không có GPU NVIDIA)
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+pip install -r requirements.txt
+pip install django
+```
+
+### 2. Dữ liệu (không commit lên GitHub do dung lượng lớn)
+Tải bộ dữ liệu công khai và đặt vào thư mục gốc dự án:
+- **RoCoLe:** Đặt ảnh vào `Photos/` và nhãn vào `Annotations/`.
+- **BRACOL:** Giải nén vào `BRACOL/leaf/` (`dataset.csv` và `images/`).
+- *(Tùy chọn)* Đặt ảnh thực địa vào `dataset_caphe_taynguyen/`.
+
+### 3. Huấn luyện, Đánh giá & Khai phá luật
+```bash
+# Chuẩn bị dữ liệu & huấn luyện EfficientNet-B0 (Multi-label)
+python prepare_data.py
+python train.py --splits-csv visual_dataset_splits_v2.csv --epochs 25
+python evaluate.py --splits-csv visual_dataset_splits_v2.csv
+
+# Khai phá luật kết hợp Apriori & kiểm chứng trên tập Test
+python mine_rules.py --splits-csv visual_dataset_splits_v2.csv
+```
+
+### 4. Chẩn đoán qua CLI hoặc Web Demo Django
+```bash
+# Chẩn đoán 1 ảnh qua CLI (trả về JSON 3 tầng)
+python diagnose.py --image test_img/1.jpg --threshold 0.5
+
+# Khởi chạy ứng dụng web demo Django tại http://127.0.0.1:8000/
+python webapp/manage.py runserver 8000
+```
+
+> **Chạy trên Google Colab:** Mở [colab_coffee_symptoms_pipeline.ipynb](colab_coffee_symptoms_pipeline.ipynb) để thực hiện gán nhãn VLM (Ollama `qwen2.5vl:7b`) và huấn luyện trực tiếp trên GPU T4.
+
+---
+
+## Cấu Trúc Repository
 
 ```text
-prj/
-├── config.py                              # Cấu hình đường dẫn, siêu tham số, cờ mapping
-├── prepare_data.py                        # Parse RoCoLe + BRACOL, kiểm tra ảnh, cache 256x256, chia 70/15/15
-├── auto_label_symptoms.py                 # Gán nhãn đa triệu chứng tự động qua Ollama VLM (hỗ trợ resume)
-├── dataset.py                             # Dataset PyTorch Multi-label/Single-label, Augmentation, pos_weight
+.
+├── config.py                              # Cấu hình đường dẫn & siêu tham số
+├── prepare_data.py                        # Parse RoCoLe + BRACOL, cache 256x256, chia 70/15/15
+├── auto_label_symptoms.py                 # Gán nhãn đa triệu chứng qua Ollama VLM (auto-resume)
+├── dataset.py                             # PyTorch Multi-label Dataset, Augmentation, pos_weight
 ├── model.py                               # Khởi tạo EfficientNet-B0 (timm / efficientnet_pytorch)
 ├── train.py                               # Huấn luyện AMP + AdamW + CosineAnnealingLR
-├── evaluate.py                            # Đánh giá tập Test, vẽ training_curves.png & confusion_matrix.png
-├── predict.py                             # Hàm predict_symptoms() trả về JSON cho Rule Engine / LLM
-├── mine_rules.py                          # Thuật toán Apriori khai phá luật + vẽ heatmap + đánh giá Test
-├── diagnose.py                            # Suy diễn Fuzzy Apriori + Dominance Check + Luật chuyên gia E01-E08
-├── colab_coffee_symptoms_pipeline.ipynb   # Notebook chạy trọn gói trên Google Colab GPU
-├── webapp/                                # Ứng dụng web demo Django 5.2 (4 tab)
-├── labels.csv                             # Danh mục 35 nhãn đầy đủ (Vision + Chatbot + Context)
-├── visual_symptoms.csv                    # Danh mục 12 nhãn triệu chứng thị giác sơ cấp (V_*)
-├── rules.csv                              # Bộ 24 luật chẩn đoán tổng thể (R00-R21, R99)
-├── mined_association_rules.csv            # 33 luật kết hợp Apriori đã khai phá từ dữ liệu
-├── nhan_trieu_chung_va_luat_chan_doan.md  # Đặc tả kiến trúc 3 tầng & quy trình 3 bước gán nhãn
-├── luat_ket_hop_benh_dinhduong.md         # Bộ luật kết hợp AR01-AR16 & CR01-CR05 từ benh&dinhduong.docx
-├── models/                                # best_efficientnet_b0.pth & label_map.json
-├── outputs/                               # Biểu đồ PNG, báo cáo đánh giá, inference_logs.jsonl
-├── Photos/ & Annotations/                 # Tập dữ liệu RoCoLe gốc
-├── BRACOL/                                # Tập dữ liệu BRACOL (1.401 ảnh đa nhãn)
-└── dataset_caphe_taynguyen/               # Tập ảnh thực địa cà phê Tây Nguyên
+├── evaluate.py                            # Đánh giá Test Set & xuất biểu đồ
+├── predict.py                             # API dự đoán triệu chứng (JSON)
+├── mine_rules.py                          # Khai phá luật Apriori + vẽ Heatmap + đánh giá Test
+├── diagnose.py                            # Suy diễn Fuzzy Apriori + Dominance Check + E01–E08
+├── colab_coffee_symptoms_pipeline.ipynb   # Notebook Google Colab
+├── webapp/                                # Ứng dụng Web Demo Django 5.2 (4 tab)
+├── visual_symptoms.csv                    # Danh mục nhãn triệu chứng thị giác (V2)
+├── labels.csv & rules.csv                 # Hệ thống 35 nhãn & 24 luật chẩn đoán tổng thể
+├── mined_association_rules.csv            # 50 luật kết hợp Apriori khai phá từ dữ liệu
+├── luat_ket_hop_benh_dinhduong.md         # Đặc tả luật AR01–AR16 & CR01–CR05
+├── nhan_trieu_chung_va_luat_chan_doan.md  # Đặc tả kiến trúc 3 tầng
+├── models/label_map.json                  # Bản đồ nhãn model đã huấn luyện
+├── outputs/                               # Biểu đồ đánh giá & báo cáo thực nghiệm
+└── test_img/                              # Ảnh mẫu kiểm thử nhanh
 ```
-
----
-
-## 4. Hướng Dẫn Chạy Nhanh
-
-```powershell
-# 1. Kích hoạt môi trường ảo
-.\venv\Scripts\Activate.ps1
-
-# 2. Chuẩn bị dữ liệu & huấn luyện EfficientNet-B0
-python prepare_data.py
-python train.py --splits-csv visual_dataset_splits_hybrid.csv --epochs 25
-python evaluate.py --splits-csv visual_dataset_splits_hybrid.csv
-
-# 3. Khai phá luật kết hợp Apriori
-python mine_rules.py --splits-csv visual_dataset_splits_hybrid.csv
-
-# 4. Chẩn đoán qua CLI hoặc chạy giao diện Web Django
-python diagnose.py --image test_img\1.jpg --threshold 0.5
-python webapp\manage.py runserver 8000
-```
-
----
-
-## 5. Hạn Chế Hiện Tại & Hướng Cải Tiến V2 (Sửa Tận Gốc)
-- **Hiện tượng nhầm "lá vàng" thành "gỉ sắt":** Do nhãn `V_yellow_orange_spots` hiện gộp chung *mảng/đốm vàng mặt trên* với *bột gỉ cam mặt dưới*, mô hình có xu hướng kích hoạt mạnh `V_yellow_orange_spots` khi gặp vùng lá úa vàng quanh mảng đen của Thán thư hoặc quầng vàng của Đốm mắt cua.
-- **Kế hoạch nâng cấp V2:**
-  1. Tách đôi nhãn `V_yellow_orange_spots` thành **`V_rust_powder`** *(chỉ gán cho ảnh thấy rõ ổ bột gỉ màu cam)* và **`V_yellow_chlorosis_halo`** *(mảng vàng / quầng vàng quanh vết bệnh)*.
-  2. Bổ sung nhãn **`V_large_necrotic_blight`** (mảng cháy hoại tử nâu đen lớn đặc trưng của Thán thư) tách khỏi đốm nâu nhỏ.
-  3. Ưu tiên xếp hạng Tầng 2 theo **`Effective Confidence × Lift`** để bệnh đặc hiệu có `Lift` cao (Đốm mắt cua, Sâu vẽ bùa, Phoma/Thán thư) không bị lấn át bởi lớp phổ biến (Gỉ sắt).
-#   c o f f e e - l e a f - s y m p t o m - r u l e - d i a g n o s i s  
- #   c o f f e e - l e a f - s y m p t o m - r u l e - d i a g n o s i s  
- 
