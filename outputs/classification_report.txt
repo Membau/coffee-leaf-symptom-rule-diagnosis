@@ -1,0 +1,16 @@
+                         precision    recall  f1-score   support
+
+    V_brown_black_spots     0.7031    0.5921    0.6429        76
+         V_eyespot_halo     0.6500    0.7500    0.6964        52
+        V_healthy_green     0.9778    0.9706    0.9742       136
+           V_holes_torn     0.6296    0.6296    0.6296        27
+V_large_necrotic_blight     0.9123    0.9123    0.9123        57
+ V_margin_yellow_scorch     0.5082    0.4079    0.4526        76
+          V_rust_powder     0.9418    0.9368    0.9393       190
+        V_white_tunnels     0.8039    0.8542    0.8283        48
+     V_yellow_chlorosis     0.3881    0.5778    0.4643        45
+
+              micro avg     0.7890    0.7935    0.7913       707
+              macro avg     0.7239    0.7368    0.7266       707
+           weighted avg     0.7961    0.7935    0.7922       707
+            samples avg     0.8440    0.8488    0.8247       707

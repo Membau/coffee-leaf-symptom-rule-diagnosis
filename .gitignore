@@ -1,0 +1,46 @@
+# Python & Virtual Environment
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Project caches & temporary files
+.cache/
+.pip_tmp/
+.pip_cache/
+*.tmp
+*.log
+
+# Raw image datasets & large archives (do not commit GB-scale datasets to GitHub)
+Photos/
+Annotations/
+BRACOL/
+dataset_caphe_taynguyen/
+*.zip
+*.tar.gz
+*.7z
+*.rar
+
+# Runtime uploads & debug logs
+outputs/uploads/
+outputs/inference_logs.jsonl
+outputs/test_vlm_sample.csv
+
+# Model weights (comment out the line below if you want to push the 16MB best_efficientnet_b0.pth checkpoint)
+models/*.pth
+models/*.pt
+models/*.ckpt
+
+# Jupyter / Colab checkpoints
+.ipynb_checkpoints/
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

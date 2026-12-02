@@ -1,0 +1,152 @@
+{% extends "diagnosis/base.html" %}
+{% block title %}Chẩn đoán ảnh lá cà phê{% endblock %}
+{% block content %}
+
+{% if error %}
+  <div class="alert-err"><strong>Lỗi:</strong> {{ error }}</div>
+{% endif %}
+
+<div class="card">
+  <h2>Tải ảnh lá cà phê & Tinh chỉnh ngưỡng</h2>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="grid-2">
+      <div>
+        <label style="font-weight:600; display:block; margin-bottom:6px;">Chọn ảnh từ máy:</label>
+        <input type="file" name="image" accept="image/*" style="margin-bottom:12px;" />
+
+        {% if sample_images %}
+        <div style="margin-top:8px;">
+          <label style="font-weight:600; display:block; margin-bottom:6px;">Hoặc chọn nhanh ảnh mẫu trong <code>test_img/</code>:</label>
+          <select name="sample_image" style="padding:7px 10px; border-radius:6px; border:1px solid var(--border); min-width:220px;">
+            <option value="">-- Không chọn ảnh mẫu --</option>
+            {% for img in sample_images %}
+              <option value="{{ img }}">{{ img }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
+      </div>
+
+      <div>
+        <div style="margin-bottom:12px;">
+          <label style="font-weight:600;">Ngưỡng Tầng 1 — Vision Threshold: <span id="v_th_val">{{ vision_threshold }}</span></label>
+          <input type="range" name="vision_threshold" min="0.1" max="0.9" step="0.05" value="{{ vision_threshold }}"
+                 style="width:100%;" oninput="document.getElementById('v_th_val').innerText = this.value" />
+        </div>
+        <div style="margin-bottom:12px;">
+          <label style="font-weight:600;">Ngưỡng Tầng 2 — Rule Confidence: <span id="r_cf_val">{{ rule_conf }}</span></label>
+          <input type="range" name="rule_conf" min="0.3" max="0.95" step="0.05" value="{{ rule_conf }}"
+                 style="width:100%;" oninput="document.getElementById('r_cf_val').innerText = this.value" />
+        </div>
+        <button type="submit" class="btn btn-primary">Phân tích triệu chứng & Chẩn đoán</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+{% if result %}
+<div class="grid-2">
+  <!-- Tầng 1: Vision -->
+  <div class="card">
+    <h2>Tầng 1: Thị giác máy (EfficientNet-B0)</h2>
+    <div style="margin-bottom:12px; text-align:center;">
+      <img src="{{ result.image_url }}" alt="Input leaf" style="max-width:100%; max-height:280px; border-radius:10px; border:1px solid var(--border);" />
+      <div style="font-size:0.82rem; color:var(--muted); margin-top:4px;">
+        Nguồn: <code>{{ result.source_label }}</code> · Vision: <strong>{{ result.timing.vision }} ms</strong> · Rules: <strong>{{ result.timing.rules }} ms</strong>
+      </div>
+    </div>
+
+    <h3>Xác suất 8 triệu chứng (Ngưỡng hiện tại: {{ vision_threshold }})</h3>
+    {% for bar in result.score_bars %}
+      <div style="margin-bottom:9px;">
+        <div style="display:flex; justify-content:space-between; font-size:0.86rem;">
+          <span>
+            {% if bar.active %}
+              <strong style="color:var(--primary);">{{ bar.label_id }}</strong> — {{ bar.name_vi }}
+            {% else %}
+              <span style="color:var(--muted);">{{ bar.label_id }} — {{ bar.name_vi }}</span>
+            {% endif %}
+          </span>
+          <strong>{{ bar.pct }}%</strong>
+        </div>
+        <div style="background:#e4e7eb; height:8px; border-radius:6px; overflow:hidden; margin-top:3px;">
+          <div style="width:{{ bar.pct }}%; height:100%; background:{% if bar.active %}#2e7d32{% else %}#9aa5b1{% endif %};"></div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- Tầng 2 + Tầng 3 -->
+  <div>
+    <div class="card">
+      <h2>Tầng 2: Suy diễn bằng Luật Kết Hợp (Apriori)</h2>
+      {% if result.diagnoses %}
+        {% for d in result.diagnoses %}
+          <div style="padding:12px; background:var(--primary-light); border-left:4px solid var(--primary); border-radius:8px; margin-bottom:10px;">
+            <div style="font-size:1.05rem; font-weight:700; color:var(--primary);">
+              {{ d.diagnosis_vi }} <span class="badge badge-green">{{ d.rule_id }}</span>
+            </div>
+            <div style="font-size:0.85rem; margin-top:4px;">
+              Khớp triệu chứng:
+              {% for s in d.matched_symptoms %}<span class="badge badge-gray">{{ s }}</span>{% endfor %}
+            </div>
+            <div style="font-size:0.85rem; margin-top:4px; color:var(--text);">
+              Effective Conf (Fuzzy): <strong>{{ d.effective_confidence|default:d.confidence }}</strong> · Rule Conf: <strong>{{ d.confidence }}</strong> · Lift: <strong>{{ d.lift }}</strong> · Support: <strong>{{ d.support }}</strong>
+            </div>
+            {% if d.note %}
+              <div style="font-size:0.83rem; margin-top:5px; color:#5c3d00;"><em>{{ d.note }}</em></div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      {% else %}
+        <p style="color:var(--muted);">Không có luật Apriori nào thỏa ngưỡng với tập triệu chứng hiện tại (thử hạ Vision Threshold hoặc Rule Confidence).</p>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h2>Tầng 3: Hỏi đáp phân giải nhập nhằng (Expert Rules)</h2>
+      {% if result.advisories %}
+        {% for adv in result.advisories %}
+          <div style="padding:12px; background:var(--accent-light); border-left:4px solid var(--accent); border-radius:8px; margin-bottom:12px;">
+            <div style="font-weight:700; color:var(--accent);">
+              [{{ adv.rule_id }}] {{ adv.diagnosis_vi }}
+            </div>
+            <div style="margin:6px 0; font-size:0.9rem;">{{ adv.disambiguation_question }}</div>
+            {% if adv.choices %}
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+                {% for ch in adv.choices %}
+                  <button type="button" class="btn btn-outline" style="font-size:0.83rem; padding:6px 10px;"
+                          onclick="confirmDiagnosis('{{ adv.rule_id }}', '{{ ch.conclusion|escapejs }}')">
+                    {{ ch.label }}
+                  </button>
+                {% endfor %}
+              </div>
+              <div id="final_{{ adv.rule_id }}" style="margin-top:8px; font-weight:700; color:var(--primary);"></div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      {% else %}
+        <p style="color:var(--muted);">Không phát hiện nhập nhằng cần hỏi thêm.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <details>
+    <summary style="cursor:pointer; font-weight:700; color:var(--primary);">Xem Raw JSON Debug (đã tự động ghi vào Debug Logs)</summary>
+    <pre style="margin-top:12px;">{{ result.raw_json }}</pre>
+  </details>
+</div>
+
+<script>
+function confirmDiagnosis(ruleId, conclusion) {
+  const el = document.getElementById('final_' + ruleId);
+  if (el) {
+    el.innerHTML = '→ Kết luận chốt sau xác minh: ' + conclusion;
+  }
+}
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,27 @@
+{
+  "label_to_idx": {
+    "V_brown_black_spots": 0,
+    "V_eyespot_halo": 1,
+    "V_healthy_green": 2,
+    "V_holes_torn": 3,
+    "V_large_necrotic_blight": 4,
+    "V_margin_yellow_scorch": 5,
+    "V_rust_powder": 6,
+    "V_white_tunnels": 7,
+    "V_yellow_chlorosis": 8
+  },
+  "idx_to_label": {
+    "0": "V_brown_black_spots",
+    "1": "V_eyespot_halo",
+    "2": "V_healthy_green",
+    "3": "V_holes_torn",
+    "4": "V_large_necrotic_blight",
+    "5": "V_margin_yellow_scorch",
+    "6": "V_rust_powder",
+    "7": "V_white_tunnels",
+    "8": "V_yellow_chlorosis"
+  },
+  "task_mode": "multilabel",
+  "model_name": "efficientnet_b0",
+  "image_size": 224
+}

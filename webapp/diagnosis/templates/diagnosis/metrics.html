@@ -1,0 +1,34 @@
+{% extends "diagnosis/base.html" %}
+{% block title %}Biểu Đồ & Đánh Giá Mô Hình{% endblock %}
+{% block content %}
+
+<div class="card">
+  <h2>Biểu đồ Huấn luyện, Ma trận nhầm lẫn & Heatmap Triệu chứng × Bệnh</h2>
+  {% if charts %}
+    {% for c in charts %}
+      <div style="margin-bottom:24px;">
+        <h3>{{ c.title }} (<code>outputs/{{ c.filename }}</code>)</h3>
+        <img src="{{ c.url }}" alt="{{ c.title }}" style="max-width:100%; border-radius:8px; border:1px solid var(--border);" />
+      </div>
+    {% endfor %}
+  {% else %}
+    <p style="color:var(--muted);">Chưa có biểu đồ trong thư mục <code>outputs/</code>. Hãy chạy <code>evaluate.py</code> và <code>mine_rules.py</code>.</p>
+  {% endif %}
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Báo cáo Tầng 1 — Vision Test Set</h2>
+    <pre>{{ cls_report|default:"Chưa có classification_report.txt" }}</pre>
+  </div>
+  <div class="card">
+    <h2>Cấu hình Model hiện tại (<code>label_map.json</code>)</h2>
+    <pre>{{ label_map_text|default:"Chưa có label_map.json" }}</pre>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Báo cáo Tầng 2 — Kiểm chứng Bộ luật Apriori (<code>rule_mining_report.md</code>)</h2>
+  <pre>{{ rule_report|default:"Chưa có rule_mining_report.md" }}</pre>
+</div>
+{% endblock %}

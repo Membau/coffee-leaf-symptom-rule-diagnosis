@@ -1,0 +1,53 @@
+{% extends "diagnosis/base.html" %}
+{% block title %}Debug Logs{% endblock %}
+{% block content %}
+
+<div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+  <div>
+    <h2 style="margin-bottom:4px;">Nhật ký Dự đoán & Tinh chỉnh (Debug Logs)</h2>
+    <div style="font-size:0.85rem; color:var(--muted);">File lưu trữ: <code>{{ log_file_path }}</code> (hiển thị tối đa 100 lượt mới nhất)</div>
+  </div>
+  <form method="post" action="/logs/clear/">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger" onclick="return confirm('Xóa toàn bộ log debug?');">Xóa toàn bộ log</button>
+  </form>
+</div>
+
+{% if entries %}
+  {% for e in entries %}
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+        <div>
+          <strong>{{ e.timestamp }}</strong> · Nguồn: <code>{{ e.source }}</code>
+          {% if e.error %}
+            <span class="badge badge-orange">ERROR</span>
+          {% else %}
+            <span class="badge badge-green">Vision: {{ e.timing_ms.vision }} ms</span>
+            <span class="badge badge-gray">Rules: {{ e.timing_ms.rules }} ms</span>
+            <span class="badge badge-gray">th={{ e.vision_threshold }} / conf={{ e.rule_conf }}</span>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if e.error %}
+        <div class="alert-err">{{ e.error }}</div>
+      {% else %}
+        <div style="font-size:0.88rem; margin-bottom:8px;">
+          <strong>Triệu chứng:</strong>
+          {% for s in e.input_symptoms %}<span class="badge badge-gray">{{ s }}</span>{% empty %}<em>Không có</em>{% endfor %}
+          &nbsp;|&nbsp;
+          <strong>Chẩn đoán Apriori:</strong>
+          {% for d in e.data_mined_diagnoses %}<span class="badge badge-green">{{ d.diagnosis_vi }} ({{ d.rule_id }}: {{ d.confidence }})</span>{% empty %}<em>Chưa chốt</em>{% endfor %}
+        </div>
+      {% endif %}
+
+      <details>
+        <summary style="cursor:pointer; font-size:0.85rem; color:var(--primary); font-weight:600;">Xem JSON chi tiết & all_scores</summary>
+        <pre style="margin-top:8px;">{{ e.pretty_json }}</pre>
+      </details>
+    </div>
+  {% endfor %}
+{% else %}
+  <div class="card" style="color:var(--muted);">Chưa có log nào. Hãy sang Tab <strong>1. Chẩn đoán ảnh</strong> và chạy thử 1 ảnh để ghi log!</div>
+{% endif %}
+{% endblock %}

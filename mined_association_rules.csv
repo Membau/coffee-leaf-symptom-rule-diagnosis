@@ -1,0 +1,51 @@
+﻿rule_id,antecedents,antecedent_len,consequent,consequent_vi,support_count,support,confidence,lift,conviction
+M01,V_white_tunnels,1,D_miner,Sâu vẽ bùa,238,0.1121,1.0,8.9202,999.0
+M02,V_rust_powder;V_white_tunnels,2,D_miner,Sâu vẽ bùa,82,0.0386,1.0,8.9202,999.0
+M03,V_brown_black_spots;V_white_tunnels,2,D_miner,Sâu vẽ bùa,81,0.0382,1.0,8.9202,999.0
+M04,V_margin_yellow_scorch;V_white_tunnels,2,D_miner,Sâu vẽ bùa,72,0.0339,1.0,8.9202,999.0
+M05,V_white_tunnels;V_yellow_chlorosis,2,D_miner,Sâu vẽ bùa,72,0.0339,1.0,8.9202,999.0
+M06,V_brown_black_spots;V_rust_powder;V_white_tunnels,3,D_miner,Sâu vẽ bùa,36,0.017,1.0,8.9202,999.0
+M07,V_margin_yellow_scorch;V_rust_powder;V_white_tunnels,3,D_miner,Sâu vẽ bùa,29,0.0137,1.0,8.9202,999.0
+M08,V_margin_yellow_scorch;V_white_tunnels;V_yellow_chlorosis,3,D_miner,Sâu vẽ bùa,26,0.0122,1.0,8.9202,999.0
+M09,V_eyespot_halo,1,D_cercospora,Bệnh đốm mắt cua,259,0.122,1.0,8.1969,999.0
+M10,V_eyespot_halo;V_rust_powder,2,D_cercospora,Bệnh đốm mắt cua,139,0.0655,1.0,8.1969,999.0
+M11,V_brown_black_spots;V_eyespot_halo,2,D_cercospora,Bệnh đốm mắt cua,109,0.0513,1.0,8.1969,999.0
+M12,V_brown_black_spots;V_eyespot_halo;V_rust_powder,3,D_cercospora,Bệnh đốm mắt cua,58,0.0273,1.0,8.1969,999.0
+M13,V_eyespot_halo;V_margin_yellow_scorch,2,D_cercospora,Bệnh đốm mắt cua,54,0.0254,1.0,8.1969,999.0
+M14,V_eyespot_halo;V_yellow_chlorosis,2,D_cercospora,Bệnh đốm mắt cua,40,0.0188,1.0,8.1969,999.0
+M15,V_brown_black_spots;V_eyespot_halo;V_yellow_chlorosis,3,D_cercospora,Bệnh đốm mắt cua,28,0.0132,1.0,8.1969,999.0
+M16,V_eyespot_halo;V_margin_yellow_scorch;V_rust_powder,3,D_cercospora,Bệnh đốm mắt cua,26,0.0122,1.0,8.1969,999.0
+M17,V_large_necrotic_blight,1,D_phoma,Bệnh khô cành / Thán thư (Phoma/Colletotrichum),289,0.1361,1.0,7.346,999.0
+M18,V_brown_black_spots;V_large_necrotic_blight,2,D_phoma,Bệnh khô cành / Thán thư (Phoma/Colletotrichum),98,0.0462,1.0,7.346,999.0
+M19,V_holes_torn;V_large_necrotic_blight,2,D_phoma,Bệnh khô cành / Thán thư (Phoma/Colletotrichum),98,0.0462,1.0,7.346,999.0
+M20,V_large_necrotic_blight;V_margin_yellow_scorch,2,D_phoma,Bệnh khô cành / Thán thư (Phoma/Colletotrichum),94,0.0443,1.0,7.346,999.0
+M21,V_large_necrotic_blight;V_yellow_chlorosis,2,D_phoma,Bệnh khô cành / Thán thư (Phoma/Colletotrichum),71,0.0334,1.0,7.346,999.0
+M22,V_holes_torn;V_large_necrotic_blight;V_margin_yellow_scorch,3,D_phoma,Bệnh khô cành / Thán thư (Phoma/Colletotrichum),51,0.024,1.0,7.346,999.0
+M23,V_large_necrotic_blight;V_margin_yellow_scorch;V_yellow_chlorosis,3,D_phoma,Bệnh khô cành / Thán thư (Phoma/Colletotrichum),46,0.0217,1.0,7.346,999.0
+M24,V_brown_black_spots;V_large_necrotic_blight;V_yellow_chlorosis,3,D_phoma,Bệnh khô cành / Thán thư (Phoma/Colletotrichum),32,0.0151,1.0,7.346,999.0
+M25,V_holes_torn;V_large_necrotic_blight;V_yellow_chlorosis,3,D_phoma,Bệnh khô cành / Thán thư (Phoma/Colletotrichum),24,0.0113,1.0,7.346,999.0
+M26,V_healthy_green,1,D_healthy,Khỏe mạnh,652,0.3071,1.0,3.2561,999.0
+M27,V_healthy_green;V_yellow_chlorosis,2,D_healthy,Khỏe mạnh,60,0.0283,1.0,3.2561,999.0
+M28,V_rust_powder,1,D_rust,Bệnh gỉ sắt,932,0.439,1.0,2.2779,999.0
+M29,V_brown_black_spots;V_rust_powder,2,D_rust,Bệnh gỉ sắt,246,0.1159,1.0,2.2779,999.0
+M30,V_margin_yellow_scorch;V_rust_powder,2,D_rust,Bệnh gỉ sắt,211,0.0994,1.0,2.2779,999.0
+M31,V_eyespot_halo;V_rust_powder,2,D_rust,Bệnh gỉ sắt,139,0.0655,1.0,2.2779,999.0
+M32,V_rust_powder;V_white_tunnels,2,D_rust,Bệnh gỉ sắt,82,0.0386,1.0,2.2779,999.0
+M33,V_brown_black_spots;V_eyespot_halo;V_rust_powder,3,D_rust,Bệnh gỉ sắt,58,0.0273,1.0,2.2779,999.0
+M34,V_brown_black_spots;V_margin_yellow_scorch;V_rust_powder,3,D_rust,Bệnh gỉ sắt,37,0.0174,1.0,2.2779,999.0
+M35,V_brown_black_spots;V_rust_powder;V_white_tunnels,3,D_rust,Bệnh gỉ sắt,36,0.017,1.0,2.2779,999.0
+M36,V_rust_powder;V_yellow_chlorosis,2,D_rust,Bệnh gỉ sắt,30,0.0141,1.0,2.2779,999.0
+M37,V_margin_yellow_scorch;V_rust_powder;V_white_tunnels,3,D_rust,Bệnh gỉ sắt,29,0.0137,1.0,2.2779,999.0
+M38,V_eyespot_halo;V_margin_yellow_scorch;V_rust_powder,3,D_rust,Bệnh gỉ sắt,26,0.0122,1.0,2.2779,999.0
+M39,V_holes_torn,1,D_phoma,Bệnh khô cành / Thán thư (Phoma/Colletotrichum),98,0.0462,0.7424,5.4539,3.3539
+M40,V_holes_torn;V_yellow_chlorosis,2,D_phoma,Bệnh khô cành / Thán thư (Phoma/Colletotrichum),24,0.0113,0.6857,5.0373,2.7487
+M41,V_holes_torn;V_margin_yellow_scorch;V_yellow_chlorosis,3,D_phoma,Bệnh khô cành / Thán thư (Phoma/Colletotrichum),23,0.0108,0.6765,4.9694,2.6701
+M42,V_holes_torn;V_margin_yellow_scorch,2,D_phoma,Bệnh khô cành / Thán thư (Phoma/Colletotrichum),51,0.024,0.6296,4.6253,2.3325
+M43,V_margin_yellow_scorch,1,D_rust,Bệnh gỉ sắt,211,0.0994,0.5797,1.3204,1.3347
+M44,V_brown_black_spots,1,D_rust,Bệnh gỉ sắt,246,0.1159,0.5708,1.3001,1.307
+M45,V_brown_black_spots;V_margin_yellow_scorch,2,D_rust,Bệnh gỉ sắt,37,0.0174,0.5441,1.2394,1.2306
+M46,V_eyespot_halo,1,D_rust,Bệnh gỉ sắt,139,0.0655,0.5367,1.2225,1.2108
+M47,V_brown_black_spots;V_eyespot_halo,2,D_rust,Bệnh gỉ sắt,58,0.0273,0.5321,1.2121,1.199
+M48,V_margin_yellow_scorch;V_yellow_chlorosis,2,D_phoma,Bệnh khô cành / Thán thư (Phoma/Colletotrichum),46,0.0217,0.5055,3.7134,1.7469
+M49,V_eyespot_halo;V_margin_yellow_scorch,2,D_rust,Bệnh gỉ sắt,26,0.0122,0.4815,1.0968,1.0819
+M50,V_brown_black_spots;V_yellow_chlorosis,2,D_phoma,Bệnh khô cành / Thán thư (Phoma/Colletotrichum),32,0.0151,0.4267,3.1343,1.5068

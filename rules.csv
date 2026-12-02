@@ -1,0 +1,25 @@
+﻿rule_id,diagnosis_id,diagnosis_name_vi,diagnosis_group,required_vision_symptoms,required_part_or_chat,exclude_symptoms,context_boost,disambiguation_question
+R00,healthy,Cây khỏe mạnh,Khỏe mạnh,S_healthy,,ANY_OTHER_SYMPTOM,,
+R01,leaf_rust,Bệnh gỉ sắt (Hemileia vastatrix),Bệnh nấm / Tảo,S_orange_powder_spots|S_pale_yellow_spots,P_leaf_underside (xác nhận bột vàng cam),,C_transition_season;C_dry_season,Lật mặt dưới vết vàng nhạt có thấy lớp bột mịn màu vàng cam không?
+R02,anthracnose_dieback,"Bệnh khô cành, khô quả / Thán thư (Colletotrichum gloeosporioides)",Bệnh nấm / Tảo,S_dark_sunken_lesion,P_branch_stem|P_fruit; (kèm S_branch_fruit_dieback hoặc S_pink_spore_crust),,C_rainy_season,Vết nâu đen hơi lõm xuất hiện trên cành/quả kèm khô cành từ ngọn hay trên lá có đốm mắt cua?
+R03,pink_disease,Bệnh nấm hồng (Corticium salmonicolor),Bệnh nấm / Tảo,S_pink_spore_crust,P_branch_stem,S_dark_sunken_lesion,C_rainy_season,Lớp phấn màu hồng nhạt có bao quanh vỏ cành hoặc chỗ phân cành không?
+R04,cercospora_leaf_spot,Bệnh đốm mắt cua / Đốm nâu (Cercospora coffeicola),Bệnh nấm / Tảo,S_eyespot_lesion,P_leaf_upperside|P_fruit,,C_rainy_season;C_dry_season;C_nursery_young_tree,Đốm trên lá có tâm xám trắng và viền quầng vàng giống mắt cua không?
+R05,red_alga,Bệnh tảo đỏ (Cephaleuros virescens),Bệnh nấm / Tảo,S_velvet_raised_spots,P_leaf_upperside,,C_rainy_season,Đốm trên mặt trên lá có hơi nhô lên như lớp nhung mịn màu đỏ gạch/xanh xám không?
+R06a,root_rot_nematode_confirmed,Bệnh vàng lá thối rễ (Nấm + Tuyến trùng - Xác nhận),Bệnh rễ,,P_root_collar + S_root_rot_galls,,C_rainy_season;C_dry_season,
+R06b,root_rot_suspected,Nghi ngờ Bệnh vàng lá thối rễ (Cần kiểm tra rễ),Bệnh rễ,S_edge_to_vein_yellowing,P_leaf_old,,C_dry_season,"Bà con đào nhẹ gốc kiểm tra rễ tơ xem có bị thối đen, tuột vỏ hoặc có u sưng tuyến trùng không?"
+R07,collar_rot,Bệnh lở cổ rễ (Rhizoctonia solani),Bệnh rễ,,P_root_collar + S_collar_rot_constriction,,C_rainy_season;C_nursery_young_tree,"Cây con có bị thối nâu, teo tóp vùng vỏ sát mặt đất (thắt cổ rễ) rồi gãy gục không?"
+R08,deficiency_N,Thiếu Đạm (N),Thiếu dinh dưỡng,S_uniform_yellowing,P_leaf_old,S_root_rot_galls,,Vàng đều toàn bộ phiến lá xảy ra ở lá già phía trong tán (thiếu Đạm) hay lá non đầu ngọn (thiếu Lưu huỳnh)?
+R09,deficiency_P,Thiếu Lân (P),Thiếu dinh dưỡng,S_purple_bronze_margin,P_leaf_old,,,
+R10,deficiency_K,Thiếu Kali (K),Thiếu dinh dưỡng,S_margin_tip_scorching,P_leaf_old,,,Vết cháy khô mép và chóp lá nằm trên lá già (thiếu Kali) hay trên lá non bị xoăn biến dạng (thiếu Canxi)?
+R11,deficiency_Mg,Thiếu Magie (Mg),Thiếu dinh dưỡng,S_interveinal_chlorosis,P_leaf_old,S_orange_powder_spots;S_lanceolate_rosette,,Vàng giữa gân xanh (hình xương cá) nằm trên lá già bình thường (thiếu Magie) hay trên lá non nhỏ hẹp hình mũi mác (thiếu Kẽm)?
+R12,deficiency_S,Thiếu Lưu huỳnh (S),Thiếu dinh dưỡng,S_uniform_yellowing,P_leaf_young,,,Lá bị vàng chanh đồng đều là các lá non ở ngọn cành phải không?
+R13,deficiency_Ca,Thiếu Canxi (Ca),Thiếu dinh dưỡng,S_leaf_curl_deformation+S_margin_tip_scorching,P_leaf_young,,,Lá non biến dạng quăn mép có kèm cháy nâu ở chóp lá và chùn đỉnh sinh trưởng không?
+R14,deficiency_Zn,Thiếu Kẽm (Zn),Thiếu dinh dưỡng,S_lanceolate_rosette,P_leaf_young (có thể kèm S_interveinal_chlorosis),,,
+R15,deficiency_B,Thiếu Bo (B),Thiếu dinh dưỡng,S_leaf_curl_deformation|S_fruit_cracking_deform,P_leaf_young|P_fruit,S_margin_tip_scorching,,"Lá non có dày giòn, chóp xoăn lại và kèm rụng hoa hoặc quả non bị biến dạng/nứt vỏ không?"
+R16,deficiency_Fe,Thiếu Sắt (Fe),Thiếu dinh dưỡng,S_white_yellow_pale_vein,P_leaf_young,,,"Phiến lá non chuyển vàng nhạt đến trắng bệch chỉ còn gân chính xanh nhạt, vườn có bón nhiều vôi gần đây không?"
+R17,mealybug,Rệp sáp hại cà phê,Sâu hại,S_white_cottony_clusters,P_fruit|P_branch_stem,,C_dry_season,
+R18,leaf_miner,Sâu vẽ bùa,Sâu hại,S_leaf_miner_tunnels,P_leaf_upperside,,,
+R19,twig_stem_borer,Mọt đục cành / Sâu đục thân,Sâu hại,S_branch_bore_holes,P_branch_stem (thường kèm S_branch_fruit_dieback),,,Cành bị héo khô đột ngột có lỗ đục tròn nhỏ kèm mùn cưa đùn ra không?
+R20,sooty_mold,Bệnh nấm bồ hóng (Sooty mold - thường đi kèm Rệp sáp/Rầy mềm),Bệnh nấm / Sâu hại,S_black_sooty_coating,P_leaf_upperside|P_fruit,,,Trên chùm quả hoặc nách lá phía trên có thấy rệp sáp trắng hay rầy mềm tiết mật ngọt không?
+R21,sunscald,Cháy nắng / Táp nắng (Tổn thương sinh lý),Tổn thương sinh lý,S_sunscald_bleaching,P_leaf_upperside|P_fruit,,C_transition_season;C_dry_season,"Vết cháy trắng bạc/nâu khô nằm tập trung ở mặt lá, mặt quả hướng trực tiếp ánh nắng gắt phải không?"
+R99,ambiguous_need_chat,Chưa đủ ngữ cảnh (Kích hoạt Chatbot hỏi phân biệt),Bất định,ANY_AMBIGUOUS_SYMPTOM,Thiếu P_leaf_old/P_leaf_young hoặc triệu chứng trùng nhiều luật,,,Sử dụng disambiguation_question tương ứng của triệu chứng phát hiện được để hỏi ngược nông dân.

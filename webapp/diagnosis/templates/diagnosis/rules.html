@@ -1,0 +1,88 @@
+{% extends "diagnosis/base.html" %}
+{% block title %}Bảng Luật Khai Phá & Luật Chuyên Gia{% endblock %}
+{% block content %}
+
+<div class="card">
+  <h2>Bộ lọc Luật Kết Hợp (Apriori — <code>mined_association_rules.csv</code>)</h2>
+  <form method="get" style="display:flex; gap:12px; flex-wrap:wrap; align-items:end;">
+    <div>
+      <label style="display:block; font-size:0.85rem; font-weight:600;">Lọc theo bệnh lý:</label>
+      <select name="disease" style="padding:7px 10px; border-radius:6px; border:1px solid var(--border);">
+        <option value="">-- Tất cả bệnh --</option>
+        {% for d in diseases %}
+          <option value="{{ d }}" {% if d == disease_filter %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label style="display:block; font-size:0.85rem; font-weight:600;">Confidence tối thiểu:</label>
+      <input type="number" name="min_conf" min="0" max="1" step="0.05" value="{{ min_conf }}"
+             style="padding:7px 10px; border-radius:6px; border:1px solid var(--border); width:110px;" />
+    </div>
+    <button type="submit" class="btn btn-primary">Lọc luật</button>
+    <a href="/rules/" class="btn btn-outline">Đặt lại</a>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Danh sách Luật Apriori ({{ total_mined }} luật)</h2>
+  <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Mã</th>
+          <th>Vế trái — Tổ hợp Triệu chứng (Antecedent)</th>
+          <th>Vế phải — Bệnh lý (Consequent)</th>
+          <th>Support Count</th>
+          <th>Support</th>
+          <th>Confidence</th>
+          <th>Lift</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in mined_rules %}
+          <tr>
+            <td><strong>{{ r.rule_id }}</strong></td>
+            <td>{% for s in r.antecedent_list %}<span class="badge badge-gray">{{ s }}</span>{% endfor %}</td>
+            <td><strong>{{ r.consequent_vi }}</strong> <span style="color:var(--muted); font-size:0.8rem;">({{ r.consequent }})</span></td>
+            <td>{{ r.support_count }}</td>
+            <td>{{ r.support }}</td>
+            <td><span class="badge badge-green">{{ r.confidence }}</span></td>
+            <td><strong>{{ r.lift }}</strong></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" style="color:var(--muted);">Không có luật nào khớp điều kiện lọc.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Bộ Luật Chuyên Gia & Câu Hỏi Phân Giải (<code>E01 – E07</code>)</h2>
+  <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Mã</th>
+          <th>Triệu chứng kích hoạt</th>
+          <th>Loại trừ</th>
+          <th>Cảnh báo / Nghi ngờ</th>
+          <th>Câu hỏi phân biệt cho Chatbot</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for er in expert_rules %}
+          <tr>
+            <td><span class="badge badge-orange">{{ er.rule_id }}</span></td>
+            <td>{% for s in er.required %}<span class="badge badge-gray">{{ s }}</span>{% endfor %}</td>
+            <td>{% for s in er.exclude %}<span class="badge badge-gray">NOT {{ s }}</span>{% empty %}-{% endfor %}</td>
+            <td><strong>{{ er.diagnosis_vi }}</strong></td>
+            <td>{{ er.question }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

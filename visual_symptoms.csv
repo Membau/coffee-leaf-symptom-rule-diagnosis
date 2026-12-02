@@ -1,0 +1,13 @@
+﻿label_id,name_vi,visual_description
+V_healthy_green,Lá xanh khỏe,"Lá xanh bình thường, nguyên vẹn, không có đốm bệnh, không cháy mép, không vàng úa hay thủng rách."
+V_rust_powder,Ổ bột gỉ màu vàng cam (Gỉ sắt),Đốm tròn phủ lớp bột mịn màu vàng cam đặc trưng của bào tử gỉ sắt (khác với mảng lá úa vàng trơn).
+V_yellow_chlorosis,Mảng vàng / úa vàng / quầng vàng trên lá,"Phiến lá ngả vàng, úa vàng hoặc có vùng vàng bao quanh vết hoại tử (không có bột gỉ cam)."
+V_eyespot_halo,Đốm tròn mắt cua (tâm xám viền vàng),"Đốm tròn màu nâu đỏ/tím, tâm giữa chuyển xám trắng, xung quanh có quầng vàng giống mắt cua."
+V_large_necrotic_blight,Mảng cháy hoại tử nâu đen lớn,Mảng hoại tử khô màu nâu sẫm đến đen lan rộng trên phiến lá hoặc từ chóp/mép lá vào trong (đặc trưng Thán thư/Phoma).
+V_brown_black_spots,Đốm nâu / đốm đen,Các đốm hoại tử nhỏ đến vừa màu nâu sẫm hoặc đen trên phiến lá.
+V_margin_yellow_scorch,Mép lá / chóp lá vàng hoặc cháy khô,"Phần rìa mép lá hoặc đầu chóp lá bị ngả vàng, héo hoặc cháy khô màu nâu sẫm."
+V_holes_torn,Lá bị thủng / rách / khuyết,"Trên phiến lá có lỗ thủng, vết rách hoặc phần mép lá bị cắn/hoại tử khuyết mất mô lá."
+V_white_tunnels,Đường đục trắng ngoằn ngoèo (Sâu vẽ bùa),Các đường vệt ngoằn ngoèo màu trắng bạc hoặc nâu nhạt luồn dưới lớp biểu bì mặt trên lá.
+V_yellow_interveinal,"Vàng giữa gân, gân còn xanh",Thịt lá giữa các gân chuyển vàng nhưng hệ thống gân lá vẫn giữ màu xanh (xương cá).
+V_curled_deformed,Lá xoăn / biến dạng,"Lá bị quăn mép, xoăn chóp, nhăn nheo, dày giòn hoặc nhỏ hẹp bất thường."
+V_surface_coating,Lớp phủ lạ (phấn hồng / nhung đỏ / muội đen),"Mặt lá/cành có lớp phấn hồng, đốm nhung đỏ gạch hoặc muội đen như nhọ nồi."
