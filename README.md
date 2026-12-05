@@ -1,27 +1,30 @@
 <div align="center">
 
-<h1>☕ CoffeeGPT — Coffee Leaf Symptom & Rule Diagnosis</h1>
+<h1>☕ Trợ lý Nông nghiệp — Coffee Leaf Symptom & Rule Diagnosis</h1>
 
 <p>
   <strong>Hệ thống Hybrid Neuro-Symbolic AI chẩn đoán bệnh hại &amp; thiếu dinh dưỡng cây cà phê Tây Nguyên</strong><br/>
-  Kết hợp <strong>EfficientNet-B0 Multi-label Vision</strong> · <strong>Apriori Association Rule Mining</strong> · <strong>Local LLM (Qwen3:8b)</strong>
+  Kết hợp <strong>EfficientNet-B0 Multi-label Vision (PyTorch / ONNX Runtime)</strong> · <strong>Apriori Association Rule Mining</strong> · <strong>Google Gemini API (2-Tier)</strong>
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/Python-3.11-3776AB?style=flat&logo=python&logoColor=white" alt="Python 3.11" />
-  <img src="https://img.shields.io/badge/PyTorch-2.6%20CUDA-EE4C2C?style=flat&logo=pytorch&logoColor=white" alt="PyTorch" />
-  <img src="https://img.shields.io/badge/Backbone-EfficientNet--B0-10A37F?style=flat" alt="EfficientNet-B0" />
-  <img src="https://img.shields.io/badge/Data%20Mining-Apriori%20%2B%20Fuzzy-FF6F00?style=flat" alt="Apriori" />
-  <img src="https://img.shields.io/badge/LLM-Ollama%20Qwen3%3A8b-000000?style=flat" alt="Ollama" />
-  <img src="https://img.shields.io/badge/Web-Django%205.2-092E20?style=flat&logo=django&logoColor=white" alt="Django" />
+  <a href="https://agri.membau.site"><img src="https://img.shields.io/badge/Live%20Demo-agri.membau.site-10A37F?style=flat-square&logo=cloudflare&logoColor=white" alt="Live Demo agri.membau.site" /></a>
+  <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+" />
+  <img src="https://img.shields.io/badge/PyTorch-2.6%20CUDA-EE4C2C?style=flat-square&logo=pytorch&logoColor=white" alt="PyTorch" />
+  <img src="https://img.shields.io/badge/Inference-ONNX%20Runtime-005CED?style=flat-square&logo=onnx&logoColor=white" alt="ONNX Runtime" />
+  <img src="https://img.shields.io/badge/Data%20Mining-Apriori%20%2B%20Fuzzy-FF6F00?style=flat-square" alt="Apriori" />
+  <img src="https://img.shields.io/badge/LLM-Google%20Gemini%20API-4285F4?style=flat-square&logo=googlegemini&logoColor=white" alt="Google Gemini API" />
+  <img src="https://img.shields.io/badge/Web-Django%205.x-092E20?style=flat-square&logo=django&logoColor=white" alt="Django" />
 </p>
 
 <p>
-  <a href="#️-installation">Installation</a> •
-  <a href="#️-quickstart">Quickstart</a> •
+  <a href="https://agri.membau.site">🌐 Live Demo</a> •
+  <a href="#-live-preview">Preview</a> •
   <a href="#-architecture">Architecture</a> •
   <a href="#-features">Features</a> •
   <a href="#-benchmarks">Benchmarks</a> •
+  <a href="#️-installation">Installation</a> •
+  <a href="#️-quickstart">Quickstart</a> •
   <a href="#-examples">Examples</a> •
   <a href="#-project-structure">Structure</a>
 </p>
@@ -30,13 +33,39 @@
 
 ---
 
-**CoffeeGPT** là một hệ thống **Concept Bottleneck AI** thiết kế cho bài toán nông nghiệp thực địa tại Tây Nguyên. Thay vì ép mô hình thị giác máy đoán thẳng tên bệnh (dễ nhầm lẫn khi gặp đa bệnh hoặc lệch nền rẫy), hệ thống tách thành **3 tầng minh bạch**: nhận diện **triệu chứng thị giác sơ cấp** → suy diễn bằng **luật kết hợp Apriori có trọng số mờ (Fuzzy)** → hỏi đáp xác minh bằng **Trợ lý AI (Qwen3:8b)** bám sát tri thức nông học.
+**Trợ lý Nông nghiệp** (triển khai trực tuyến tại **[https://agri.membau.site](https://agri.membau.site)**) là hệ thống **Concept Bottleneck AI** thiết kế cho bài toán nông nghiệp thực địa tại Tây Nguyên. Thay vì ép mô hình thị giác máy đoán thẳng tên bệnh (dễ nhầm lẫn khi gặp đa bệnh hoặc lệch nền rẫy), hệ thống tách thành **3 tầng minh bạch**: nhận diện **triệu chứng thị giác sơ cấp (`EfficientNet-B0`)** → suy diễn bằng **luật kết hợp Apriori có trọng số mờ (Fuzzy)** → hỏi đáp xác minh bằng **Google Gemini API** bám sát tri thức nông học.
+
+---
+
+### 📸 Live Preview
+
+<table>
+  <tr>
+    <td width="75%" align="center" valign="middle">
+      <a href="https://agri.membau.site">
+        <img src="Demo_pic/Window_Chrome.png" alt="Trợ lý nông nghiệp trên Desktop Windows Chrome" width="100%" />
+      </a>
+      <br/>
+      <sub><strong>💻 Desktop (Windows · Chrome)</strong> — <a href="https://agri.membau.site">agri.membau.site</a></sub>
+    </td>
+    <td width="25%" align="center" valign="middle">
+      <a href="https://agri.membau.site">
+        <img src="Demo_pic/iphone15_safari.png" alt="Trợ lý nông nghiệp trên iPhone 15 Safari" width="100%" />
+      </a>
+      <br/>
+      <sub><strong>📱 Mobile (iPhone 15 · Safari)</strong> — <a href="https://agri.membau.site">agri.membau.site</a></sub>
+    </td>
+  </tr>
+</table>
+
+> [!TIP]
+> Trải nghiệm ngay bản deploy trực tuyến tại **[https://agri.membau.site](https://agri.membau.site)** trên cả máy tính lẫn điện thoại (hỗ trợ chẩn đoán qua ảnh lá cà phê).
 
 ---
 
 ### ⚙️ Installation
 
-Yêu cầu **Python 3.11+**, GPU NVIDIA (khuyến nghị 8GB VRAM trở lên) và [Ollama](https://ollama.com/) nếu chạy Trợ lý AI local.
+Yêu cầu **Python 3.11+**, GPU NVIDIA nếu tự huấn luyện lại mô hình.
 
 ```bash
 # 1. Clone repository
@@ -48,29 +77,33 @@ python -m venv venv
 .\venv\Scripts\Activate.ps1       # Windows PowerShell
 # source venv/bin/activate        # Linux / macOS
 
-# 3. Cài đặt PyTorch CUDA 12.4 và các thư viện cần thiết
+# 3. Cài đặt PyTorch CUDA 12.4 (hoặc bỏ qua nếu chỉ dùng bản deploy ONNX) và các thư viện cần thiết
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
 pip install -r requirements.txt
 pip install django
 
-# 4. (Tùy chọn) Kéo model LLM chạy local cho Trợ lý AI
-ollama pull qwen3:8b
+# 4. Tạo file .env và điền Google Gemini API Keys + DJANGO_SECRET_KEY
+copy .env.example .env            # Linux/macOS: cp .env.example .env
+python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
 ---
 
 ### ⚡️ Quickstart
 
-Khởi chạy nhanh 2 cổng web độc lập (dùng chung lõi AI & đồng bộ lịch sử chat):
+> 🌐 **Bản chạy thực tế:** **[https://agri.membau.site](https://agri.membau.site)**.
+
+Khởi chạy 2 cổng web cục bộ (dùng chung lõi AI & đồng bộ dữ liệu):
 
 ```powershell
-# Cổng 1 — Web dành riêng cho User / Bà con nông dân (giao diện kiểu ChatGPT)
+# Cổng 1 — Web dành riêng cho User / Bà con nông dân (Trợ lý nông nghiệp)
 python user_webapp\manage.py runserver 8001
 # -> Mở http://127.0.0.1:8001/
 
 # Cổng 2 — Web dành riêng cho Dev / Kỹ sư (chẩn đoán 3 tầng, luật, biểu đồ, debug & xuất JSONL)
 python webapp\manage.py runserver 8000
 # -> Mở http://127.0.0.1:8000/
+
 ```
 
 Hoặc chạy chẩn đoán trực tiếp qua CLI cho 1 ảnh bất kỳ:
@@ -85,23 +118,23 @@ python diagnose.py --image test_img\1.jpg --threshold 0.5
 
 ```mermaid
 flowchart LR
-    A["📷 Ảnh lá cà phê"] --> B["Tầng 1: EfficientNet-B0\n9 triệu chứng thị giác (V_*)"]
+    A["📷 Ảnh lá cà phê"] --> B["Tầng 1: EfficientNet-B0 (PyTorch / ONNX)\n9 triệu chứng thị giác (V_*)"]
     B --> C["Tầng 2: Apriori + Fuzzy Scoring\n50 luật kết hợp (Support · Conf · Lift)"]
-    C --> D["Tầng 3: Expert Rules (E01–E08)\n& Trợ lý AI Qwen3:8b (Hỏi trước → Chốt sau)"]
+    C --> D["Tầng 3: Expert Rules (E01–E08)\n& Google Gemini API (2-Tier · Hỏi trước → Chốt sau)"]
     D --> E["✅ Chẩn đoán bệnh, dinh dưỡng\n& Lưu JSONL Fine-tune"]
 ```
 
 ---
 
-### 🎯 Features
+### ✨ Features
 
 * **Multi-label Symptom Vision (`EfficientNet-B0`)** — Trích xuất đồng thời 9 triệu chứng sơ cấp (`V_rust_powder`, `V_yellow_chlorosis`, `V_large_necrotic_blight`, `V_eyespot_halo`, `V_white_tunnels`, `V_brown_black_spots`, `V_margin_yellow_scorch`, `V_holes_torn`, `V_healthy_green`).
 * **Disentangled V2 Labeling** — Tách rạch ròi *"ổ bột gỉ cam"* (`V_rust_powder`) khỏi *"mảng lá úa vàng"* (`V_yellow_chlorosis`) và *"mảng cháy hoại tử lớn"* (`V_large_necrotic_blight`), loại bỏ nhầm lẫn giữa Thán thư / Đốm mắt cua với Bệnh gỉ sắt.
 * **VLM Teacher–Student Distillation** — Tự động gán nhãn đa triệu chứng qua Ollama (`qwen2.5vl:7b` / `gemma4:12b`) với cơ chế checkpoint & auto-resume sau từng ảnh.
 * **Apriori Association Rule Mining** — Khai phá tự động 50 luật `{Triệu chứng} ⇒ {Bệnh lý}` với đầy đủ độ đo `Support`, `Confidence`, `Lift`, `Conviction`.
 * **Fuzzy Weighted Scoring & Dominance Check** — Xếp hạng luật theo $\text{Effective Conf} \times \log_2(1 + \text{Lift})$ và chặn kết luận Gỉ sắt khi không có bột gỉ cam (`V_rust_powder < 0.30`).
-* **Grounded Local LLM Assistant (`qwen3:8b`)** — Luồng tư vấn 2 bước *Hỏi trước (kèm nút chọn nhanh Có/Không) → Chốt sau* bám sát tài liệu nông học Tây Nguyên (16 bệnh & thiếu dinh dưỡng `AR01–AR16`, `CR01–CR05`).
-* **Dual Django Web Portals** — Tách biệt hoàn toàn **User Portal (`user_webapp/`, cổng 8001)** chuẩn giao diện ChatGPT và **Dev/Admin Console (`webapp/`, cổng 8000)** để debug ngưỡng, xem luật, xem biểu đồ và theo dõi logs.
+* **2-Tier Google Gemini API & Mã giới thiệu Giám khảo** — Cấu hình qua `.env`: luồng **Người dùng** dùng mô hình tiết kiệm (`gemini-3.5-flash-lite`) kèm giới hạn **15 lượt/ngày · 10 lượt/phút theo IP**; luồng **Giám khảo** mở khóa qua **Mã giới thiệu** (API key riêng, ưu tiên `gemini-4-hydrogen` với cơ chế tự động fallback mượt mà). Luồng tư vấn 2 bước *Hỏi trước (kèm nút chọn nhanh Có/Không và `"Tôi không biết"`) → Chốt sau* bám sát tri thức nông học Tây Nguyên (`AR01–AR16`, `CR01–CR05`).
+* **Dual Django Web Portals** — Tách biệt hoàn toàn **User Portal (`user_webapp/`, [agri.membau.site](https://agri.membau.site))
 * **Fine-tune Dataset Pipeline** — Tự động lưu toàn bộ lịch sử trò chuyện kèm đánh giá `👍/👎` và xuất file `.jsonl` chuẩn OpenAI/ChatML sẵn sàng cho Unsloth / LoRA.
 * **GPU & Domain-Shift Optimization** — Mixed Precision (`AMP`), Dampened `pos_weight`, `RandomResizedCrop`, `RandomErasing`, và cache ảnh `256×256` tăng tốc huấn luyện 5–8 lần.
 
@@ -121,6 +154,8 @@ Huấn luyện và đánh giá trên **2.979 mẫu** kết hợp từ **RoCoLe**
 | **Tier 2 — Apriori Rules `Macro F1`** | `0.4160` *(10 rules)* | `0.8167` *(33 rules)* | **`0.9432`** *(**50 rules**, Micro: `0.9156`)* |
 | ↳ `Khô cành / Thán thư (Phoma)` | `0.4557` | `0.4368` | **`0.8769`** *(Recall `100%`)* |
 | ↳ `Đốm mắt cua` / `Sâu vẽ bùa` / `Khỏe` | `0.00 / 0.00 / 0.85` | `1.00 / 1.00 / 0.88` | **`1.0000 / 1.0000 / 1.0000`** |
+
+> **Production Runtime (ONNX vs PyTorch):** Kiểm chứng trên ảnh thực tế cho thấy bản **ONNX Runtime** khớp **100%** triệu chứng và chẩn đoán với PyTorch gốc (sai số điểm tối đa `0.000900`), gói đóng gói chỉ **`14.27 MB`** (`26` files) và chạy live ở mức ~**299 MiB RAM** trên container 1 GiB RAM.
 
 <details>
 <summary>📈 Xem chi tiết biểu đồ huấn luyện, Ma trận nhầm lẫn &amp; Heatmap Triệu chứng × Bệnh</summary>
@@ -180,8 +215,6 @@ python mine_rules.py --splits-csv visual_dataset_splits_v2.csv
 }
 ```
 
-> **Google Colab:** Mở [colab_coffee_symptoms_pipeline.ipynb](colab_coffee_symptoms_pipeline.ipynb) để chạy trọn gói gán nhãn VLM và huấn luyện trực tiếp trên GPU T4.
-
 ---
 
 ### 📁 Project Structure
@@ -198,9 +231,12 @@ python mine_rules.py --splits-csv visual_dataset_splits_v2.csv
 ├── predict.py                             # API nhận diện triệu chứng (JSON)
 ├── mine_rules.py                          # Khai phá luật Apriori + vẽ Heatmap + kiểm chứng Test
 ├── diagnose.py                            # Suy diễn Fuzzy Apriori + Dominance Check + E01–E08
-├── llm_chat.py                            # Backend Trợ lý AI (Ollama qwen3:8b) + Xuất Fine-tune JSONL
-├── user_webapp/                           # 🌐 Web User độc lập (CoffeeGPT — cổng 8001)
+├── llm_chat.py                            # Backend Trợ lý AI (Gemini 2-Tier, Rate Limit, Fine-tune JSONL)
+├── package_user_webapp.py                 # Đóng gói bản deploy ONNX siêu nhẹ (deploy_user_webapp.zip)
+├── .env.example                           # Mẫu biến môi trường Gemini API, Mã giới thiệu & Bảo mật
+├── user_webapp/                           # 🌐 Web User độc lập (Trợ lý nông nghiệp — https://agri.membau.site)
 ├── webapp/                                # 🛠️ Web Dev/Admin độc lập (Debug & Logs — cổng 8000)
+├── Demo_pic/                              # 📸 Ảnh giao diện thực tế (Desktop Chrome & iPhone Safari)
 ├── visual_symptoms.csv                    # Danh mục nhãn triệu chứng thị giác (V2)
 ├── mined_association_rules.csv            # 50 luật kết hợp Apriori khai phá từ dữ liệu
 ├── luat_ket_hop_benh_dinhduong.md         # Tri thức nông học & bộ luật AR01–AR16, CR01–CR05
