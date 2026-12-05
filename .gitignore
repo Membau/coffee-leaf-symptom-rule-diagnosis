@@ -7,6 +7,7 @@ __pycache__/
 *$py.class
 *.egg-info/
 .pytest_cache/
+.env
 
 # Project caches & temporary files
 .cache/
@@ -25,10 +26,15 @@ dataset_caphe_taynguyen/
 *.7z
 *.rar
 
-# Runtime uploads, chat history & debug logs
+# Environment secrets (NEVER commit .env with real API keys!)
+.env
+.env.local
+
+# Runtime uploads, chat history, rate limits & debug logs
 outputs/uploads/
 outputs/chat_sessions/
 outputs/finetune_chat_dataset*.jsonl
+outputs/ip_rate_limits.json
 outputs/inference_logs.jsonl
 outputs/test_vlm_sample.csv
 
@@ -47,3 +53,9 @@ models/*.ckpt
 Thumbs.db
 desktop.ini
 docs/
+deploy_user_webapp/
+deploy_user_webapp/
+
+*.zip
+*.rar
+package_user_webapp.py

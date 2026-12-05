@@ -2,8 +2,8 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CoffeeGPT</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <title>Trợ lý nông nghiệp</title>
   <style>
     :root {
       --bg-main: #212121;
@@ -16,22 +16,29 @@
       --text-muted: #8e8e8e;
       --border-subtle: rgba(255, 255, 255, 0.09);
       --accent-green: #10a37f;
+      --app-height: 100dvh;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       height: 100%;
+      height: 100dvh;
+      height: var(--app-height);
       background: var(--bg-main);
       color: var(--text-primary);
       font-family: ui-sans-serif, -apple-system, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       -webkit-font-smoothing: antialiased;
       overflow: hidden;
+      overscroll-behavior: none;
     }
 
     .app {
+      position: fixed;
+      inset: 0;
       display: flex;
-      height: 100vh;
-      width: 100vw;
+      height: 100dvh;
+      height: var(--app-height);
+      width: 100%;
     }
 
     /* Sidebar */
@@ -41,7 +48,7 @@
       background: var(--bg-sidebar);
       display: flex;
       flex-direction: column;
-      padding: 10px 8px;
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 8px calc(10px + env(safe-area-inset-bottom, 0px));
       transition: margin-left 0.2s ease;
       border-right: 1px solid rgba(255, 255, 255, 0.04);
     }
@@ -95,6 +102,8 @@
     .session-list {
       flex: 1;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
       display: flex;
       flex-direction: column;
       gap: 2px;
@@ -201,6 +210,8 @@
     .chat-scroll {
       flex: 1;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
       padding: 12px 16px 24px;
       display: flex;
       flex-direction: column;
@@ -410,7 +421,7 @@
 
     /* Composer (exact ChatGPT bottom pill) */
     .composer-outer {
-      padding: 0 16px 14px;
+      padding: 0 16px calc(14px + env(safe-area-inset-bottom, 0px));
       flex-shrink: 0;
     }
     .composer-box {
@@ -471,7 +482,7 @@
       border: none;
       color: var(--text-primary);
       font-family: inherit;
-      font-size: 0.98rem;
+      font-size: 16px;
       line-height: 1.5;
       resize: none;
       max-height: 180px;
@@ -524,10 +535,136 @@
       40% { transform: scale(1); opacity: 1; }
     }
 
-    @media (max-width: 768px) {
-      .sidebar { position: fixed; z-index: 50; height: 100vh; }
-      .sidebar:not(.open-mobile) { margin-left: -260px; }
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 55;
     }
+    .sidebar-backdrop.open { display: block; }
+
+    @media (hover: none) {
+      .session-del { opacity: 0.75; }
+    }
+
+    @media (max-width: 768px) {
+      .sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 60;
+        height: 100%;
+        height: var(--app-height);
+        max-width: 82vw;
+      }
+      .sidebar:not(.open-mobile) { margin-left: -260px; }
+      #openSidebarBtn { display: inline-flex !important; }
+      .topbar {
+        padding: calc(4px + env(safe-area-inset-top, 0px)) 10px 4px;
+        min-height: 50px;
+        height: auto;
+      }
+      .model-pill { font-size: 0.94rem; padding: 6px 8px; }
+      .quota-pill, .judge-pill { font-size: 0.72rem; padding: 4px 9px; white-space: nowrap; }
+      .chat-scroll { padding: 10px 12px 16px; }
+      .composer-outer { padding: 4px 10px calc(10px + env(safe-area-inset-bottom, 0px)); }
+      .composer-box { padding: 8px 10px; border-radius: 22px; }
+      .disclaimer { font-size: 0.68rem; margin-top: 6px; }
+      .welcome-wrap { padding-bottom: 16px; }
+      .welcome-title { font-size: 1.38rem; margin-bottom: 16px; }
+      .user-bubble { max-width: 86%; }
+    }
+
+    /* Topbar status & Referral Modal */
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .quota-pill {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      background: #2a2a2a;
+      border: 1px solid var(--border-subtle);
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+    .judge-pill {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+    .ref-btn {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-family: inherit;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.12s, color 0.12s;
+    }
+    .ref-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      background: #2f2f2f;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 20px 22px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+    }
+    .modal-title { font-size: 1.05rem; font-weight: 600; color: var(--text-primary); margin-bottom: 6px; }
+    .modal-desc { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 14px; line-height: 1.45; }
+    .modal-input {
+      width: 100%;
+      background: #212121;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text-primary);
+      font-size: 16px;
+      outline: none;
+      margin-bottom: 8px;
+    }
+    .modal-input:focus { border-color: var(--accent-green); }
+    .modal-err { font-size: 0.82rem; color: #f87171; min-height: 18px; margin-bottom: 10px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .modal-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .modal-btn-cancel { background: transparent; color: var(--text-secondary); border: 1px solid var(--border-subtle); }
+    .modal-btn-cancel:hover { background: #3a3a3a; color: #fff; }
+    .modal-btn-ok { background: var(--accent-green); color: #fff; }
+    .modal-btn-ok:hover { opacity: 0.92; }
   </style>
 </head>
 <body>
@@ -573,12 +710,29 @@
       </div>
 
       <div class="sidebar-footer">
+        {% if is_judge %}
+          <button type="button" class="ref-btn" onclick="deactivateJudge()">
+            <span>⭐</span>
+            <span style="color:#fde68a;">Giám khảo (Thoát chế độ)</span>
+          </button>
+        {% else %}
+          <button type="button" class="ref-btn" onclick="openReferralModal()">
+            <span>🔑</span>
+            <span>Nhập mã giới thiệu</span>
+          </button>
+        {% endif %}
         <div class="footer-link" style="cursor:default;">
-          <span style="width:26px; height:26px; border-radius:50%; background:#3a3a3a; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:0.78rem; font-weight:700;">U</span>
-          <span style="color:var(--text-primary); font-weight:500;">Người dùng</span>
+          {% if is_judge %}
+            <span style="width:26px; height:26px; border-radius:50%; background:#b45309; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:0.78rem; font-weight:700;">GK</span>
+            <span style="color:var(--text-primary); font-weight:500;">Giám khảo</span>
+          {% else %}
+            <span style="width:26px; height:26px; border-radius:50%; background:#3a3a3a; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:0.78rem; font-weight:700;">U</span>
+            <span style="color:var(--text-primary); font-weight:500;">Người dùng</span>
+          {% endif %}
         </div>
       </div>
     </aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeMobileSidebar()"></div>
 
     <!-- Main ChatGPT Area -->
     <main class="main">
@@ -591,11 +745,15 @@
             </svg>
           </button>
           <div class="model-pill">
-            CoffeeGPT <span class="sub">{{ llm_model }}</span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color:var(--text-muted);">
-              <polyline points="6 9 12 15 18 9"></polyline>
-            </svg>
+            Trợ lý nông nghiệp
           </div>
+        </div>
+        <div class="topbar-right">
+          {% if is_judge %}
+            <span class="judge-pill">⭐ Chế độ Giám khảo</span>
+          {% else %}
+            <span class="quota-pill">Còn <strong id="quotaRemain">{{ quota.daily_remaining }}</strong>/{{ quota.daily_limit }} lượt hôm nay</span>
+          {% endif %}
         </div>
       </div>
 
@@ -667,13 +825,28 @@
             </button>
           </form>
         </div>
-        <div class="disclaimer">CoffeeGPT ({{ llm_model }}) có thể mắc sai sót. Hãy kiểm chứng thực tế tại vườn hoặc hỏi kỹ sư nông nghiệp.</div>
+        <div class="disclaimer">Trợ lý nông nghiệp có thể mắc sai sót. Hãy kiểm chứng thực tế tại vườn hoặc hỏi kỹ sư nông nghiệp.</div>
       </div>
     </main>
   </div>
 
+  <!-- Referral Code Modal (Judges only) -->
+  <div class="modal-backdrop" id="referralModal">
+    <div class="modal-card">
+      <div class="modal-title">🔑 Nhập mã giới thiệu (Dành cho Giám khảo)</div>
+      <div class="modal-desc">Nhập mã giới thiệu để mở khóa API riêng dành cho Giám khảo với mô hình cao cấp và không giới hạn lượt hỏi thấp theo IP.</div>
+      <input type="text" id="referralInput" class="modal-input" placeholder="Nhập mã giới thiệu..." autocomplete="off" />
+      <div class="modal-err" id="referralErr"></div>
+      <div class="modal-actions">
+        <button type="button" class="modal-btn modal-btn-cancel" onclick="closeReferralModal()">Hủy</button>
+        <button type="button" class="modal-btn modal-btn-ok" id="referralSubmitBtn" onclick="submitReferralCode()">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+
 <script>
 const sidebar = document.getElementById('sidebar');
+const sidebarBackdrop = document.getElementById('sidebarBackdrop');
 const openSidebarBtn = document.getElementById('openSidebarBtn');
 const chatScroll = document.getElementById('chatScroll');
 const chatContainer = document.getElementById('chatContainer');
@@ -684,9 +857,32 @@ const sendBtn = document.getElementById('sendBtn');
 const sessionIdInput = document.getElementById('sessionIdInput');
 const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
 
+function syncViewportHeight() {
+  const vv = window.visualViewport;
+  const h = vv ? vv.height : window.innerHeight;
+  document.documentElement.style.setProperty('--app-height', `${Math.round(h)}px`);
+  if (vv && vv.offsetTop > 0) {
+    window.scrollTo(0, 0);
+  }
+}
+
+syncViewportHeight();
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', syncViewportHeight);
+  window.visualViewport.addEventListener('scroll', syncViewportHeight);
+}
+window.addEventListener('resize', syncViewportHeight);
+window.addEventListener('orientationchange', () => setTimeout(syncViewportHeight, 120));
+
+function closeMobileSidebar() {
+  sidebar.classList.remove('open-mobile');
+  if (sidebarBackdrop) sidebarBackdrop.classList.remove('open');
+}
+
 function toggleSidebar() {
   if (window.innerWidth <= 768) {
-    sidebar.classList.toggle('open-mobile');
+    const isOpen = sidebar.classList.toggle('open-mobile');
+    if (sidebarBackdrop) sidebarBackdrop.classList.toggle('open', isOpen);
   } else {
     sidebar.classList.toggle('collapsed');
     openSidebarBtn.style.display = sidebar.classList.contains('collapsed') ? 'inline-flex' : 'none';
@@ -694,7 +890,12 @@ function toggleSidebar() {
 }
 
 function escapeHtml(s) {
-  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 // Lightweight safe Markdown renderer matching ChatGPT formatting
@@ -756,6 +957,15 @@ msgInput.addEventListener('input', () => {
   msgInput.style.height = 'auto';
   msgInput.style.height = Math.min(msgInput.scrollHeight, 180) + 'px';
   updateSendState();
+});
+
+msgInput.addEventListener('focus', () => {
+  if (window.innerWidth <= 768) {
+    setTimeout(() => {
+      syncViewportHeight();
+      chatScroll.scrollTop = chatScroll.scrollHeight;
+    }, 250);
+  }
 });
 
 msgInput.addEventListener('keydown', (e) => {
@@ -858,6 +1068,69 @@ async function rateMsg(sessionId, msgIndex, rating, btn) {
   }
 }
 
+const referralModal = document.getElementById('referralModal');
+const referralInput = document.getElementById('referralInput');
+const referralErr = document.getElementById('referralErr');
+
+function openReferralModal() {
+  referralErr.textContent = '';
+  referralInput.value = '';
+  referralModal.classList.add('open');
+  setTimeout(() => referralInput.focus(), 50);
+}
+
+function closeReferralModal() {
+  referralModal.classList.remove('open');
+}
+
+referralModal.addEventListener('click', (e) => {
+  if (e.target === referralModal) closeReferralModal();
+});
+
+referralInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    submitReferralCode();
+  }
+});
+
+async function submitReferralCode() {
+  const code = referralInput.value.trim();
+  if (!code) {
+    referralErr.textContent = 'Vui lòng nhập mã giới thiệu.';
+    return;
+  }
+  const btn = document.getElementById('referralSubmitBtn');
+  btn.disabled = true;
+  referralErr.textContent = '';
+  try {
+    const resp = await fetch('/api/referral/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+      body: JSON.stringify({ action: 'activate', code: code }),
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.ok) {
+      referralErr.textContent = data.error || 'Mã giới thiệu không hợp lệ.';
+    } else {
+      window.location.reload();
+    }
+  } catch (err) {
+    referralErr.textContent = 'Lỗi kết nối: ' + err.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function deactivateJudge() {
+  await fetch('/api/referral/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+    body: JSON.stringify({ action: 'deactivate' }),
+  });
+  window.location.reload();
+}
+
 chatForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const text = msgInput.value.trim();
@@ -903,11 +1176,18 @@ chatForm.addEventListener('submit', async (e) => {
     if (!resp.ok || data.error) {
       const errTurn = document.createElement('div');
       errTurn.className = 'turn-assistant';
-      errTurn.innerHTML = `<div class="assistant-avatar">AI</div><div class="assistant-body"><div class="assistant-content"><p>Lỗi: ${escapeHtml(data.error || resp.statusText)}</p></div></div>`;
+      const prefix = data.rate_limited ? '⚠️ ' : 'Lỗi: ';
+      errTurn.innerHTML = `<div class="assistant-avatar">AI</div><div class="assistant-body"><div class="assistant-content"><p>${prefix}${escapeHtml(data.error || resp.statusText)}</p></div></div>`;
       chatContainer.appendChild(errTurn);
+      if (data.quota && document.getElementById('quotaRemain')) {
+        document.getElementById('quotaRemain').textContent = data.quota.daily_remaining;
+      }
     } else {
       const wasNew = !sessionIdInput.value;
       sessionIdInput.value = data.session_id;
+      if (data.quota && document.getElementById('quotaRemain')) {
+        document.getElementById('quotaRemain').textContent = data.quota.daily_remaining;
+      }
 
       const aiTurn = document.createElement('div');
       aiTurn.className = 'turn-assistant';
@@ -917,11 +1197,14 @@ chatForm.addEventListener('submit', async (e) => {
           <div class="assistant-content">${renderMarkdown(data.assistant_message.content)}</div>
           <div class="qr-slot"></div>
           <div class="action-bar">
-            <button type="button" class="act-btn" title="Sao chép" onclick="copyText(this)">📋</button>
-            <button type="button" class="act-btn" title="Câu trả lời tốt (lưu Fine-tune)" onclick="rateMsg('${data.session_id}', ${data.assistant_index}, 'good', this)">👍</button>
-            <button type="button" class="act-btn" title="Câu trả lời chưa chuẩn" onclick="rateMsg('${data.session_id}', ${data.assistant_index}, 'bad', this)">👎</button>
+            <button type="button" class="act-btn act-copy" title="Sao chép">📋</button>
+            <button type="button" class="act-btn act-good" title="Câu trả lời tốt (lưu Fine-tune)">👍</button>
+            <button type="button" class="act-btn act-bad" title="Câu trả lời chưa chuẩn">👎</button>
           </div>
         </div>`;
+      aiTurn.querySelector('.act-copy').addEventListener('click', (ev) => copyText(ev.currentTarget));
+      aiTurn.querySelector('.act-good').addEventListener('click', (ev) => rateMsg(data.session_id, data.assistant_index, 'good', ev.currentTarget));
+      aiTurn.querySelector('.act-bad').addEventListener('click', (ev) => rateMsg(data.session_id, data.assistant_index, 'bad', ev.currentTarget));
       chatContainer.appendChild(aiTurn);
 
       const qList = data.assistant_message.quick_questions || [];

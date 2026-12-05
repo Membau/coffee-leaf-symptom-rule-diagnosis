@@ -13,11 +13,11 @@ from django.shortcuts import redirect, render
 import config
 from diagnose import EXPERT_FALLBACK_RULES, diagnose_from_symptoms
 from llm_chat import (
-    DEFAULT_LLM_MODEL,
-    call_ollama_chat,
+    call_gemini_chat,
     create_session,
     delete_session,
     export_finetune_jsonl,
+    get_tier_config,
     list_sessions,
     load_session,
     load_system_prompt,
@@ -80,42 +80,42 @@ CHAT_QUICK_QUESTIONS: Dict[str, Dict[str, Any]] = {
     "E08": {
         "priority": 1,
         "question": "Cành có bị khô từ ngọn hoặc quả bị đen/rụng sớm không?",
-        "options": ["Có, có khô cành / đen quả", "Không, chỉ bị trên lá"],
+        "options": ["Có, có khô cành / đen quả", "Không, chỉ bị trên lá", "Tôi không biết"],
     },
     "E05": {
         "priority": 2,
         "question": "Vết cháy nâu đen có kèm khô cành từ ngọn hay chỉ nằm ở mặt lá hướng nắng gắt?",
-        "options": ["Có kèm khô cành / vết lõm trên quả", "Chỉ cháy ở mặt lá hướng nắng gắt"],
+        "options": ["Có kèm khô cành / vết lõm trên quả", "Chỉ cháy ở mặt lá hướng nắng gắt", "Tôi không biết"],
     },
     "E07": {
         "priority": 3,
         "question": "Lật mặt dưới lá có thấy lớp bột mịn màu vàng cam không?",
-        "options": ["Có lớp bột mịn màu vàng cam", "Không có bột cam, chỉ thấy đốm trên mặt lá"],
+        "options": ["Có lớp bột mịn màu vàng cam", "Không có bột cam, chỉ thấy đốm trên mặt lá", "Tôi không biết"],
     },
     "E03": {
         "priority": 4,
         "question": "Lá bị cháy mép chủ yếu là lá già hay lá non?",
-        "options": ["Lá già (cháy khô nâu sẫm)", "Lá già (mép ngả tím đỏ)", "Lá non (quăn biến dạng)"],
+        "options": ["Lá già (cháy khô nâu sẫm)", "Lá già (mép ngả tím đỏ)", "Lá non (quăn biến dạng)", "Tôi không biết"],
     },
     "E01": {
         "priority": 5,
         "question": "Lá vàng xuất hiện chủ yếu ở lá già hay lá non?",
-        "options": ["Lá già vàng đều", "Lá già vàng từ mép vào gân + rễ thối", "Lá non vàng chanh / trắng bệch"],
+        "options": ["Lá già vàng đều", "Lá già vàng từ mép vào gân + rễ thối", "Lá non vàng chanh / trắng bệch", "Tôi không biết"],
     },
     "E02": {
         "priority": 6,
         "question": "Lá vàng giữa gân xanh nằm ở lá già hay lá non nhỏ hẹp?",
-        "options": ["Lá già kích thước bình thường", "Lá non nhỏ hẹp hình mũi mác"],
+        "options": ["Lá già kích thước bình thường", "Lá non nhỏ hẹp hình mũi mác", "Tôi không biết"],
     },
     "E04": {
         "priority": 7,
         "question": "Lá non xoăn biến dạng có kèm rụng hoa / nứt vỏ quả non không?",
-        "options": ["Có rụng hoa / nứt vỏ quả non", "Không, chỉ cháy nâu chóp lá non"],
+        "options": ["Có rụng hoa / nứt vỏ quả non", "Không, chỉ cháy nâu chóp lá non", "Tôi không biết"],
     },
     "E06": {
         "priority": 8,
         "question": "Lớp phủ lạ trên cây có màu gì?",
-        "options": ["Phấn hồng trên vỏ cành", "Nhung đỏ gạch mặt trên lá", "Muội đen như nhọ nồi / bông trắng"],
+        "options": ["Phấn hồng trên vỏ cành", "Nhung đỏ gạch mặt trên lá", "Muội đen như nhọ nồi / bông trắng", "Tôi không biết"],
     },
 }
 
@@ -385,7 +385,7 @@ def chat_view(request: HttpRequest, session_id: str = "") -> HttpResponse:
             "active_tab": "chat",
             "sessions": sessions,
             "active_session": active_session,
-            "llm_model": DEFAULT_LLM_MODEL,
+            "llm_model": get_tier_config("judge")["primary_model"],
         },
     )
 
@@ -405,7 +405,7 @@ def chat_send_api(request: HttpRequest) -> JsonResponse:
         session = load_session(session_id) if session_id else None
         if session is None:
             title_seed = user_text[:45] if user_text else f"Phân tích ảnh {Path(uploaded.name).name}"
-            session = create_session(title=title_seed)
+            session = create_session(title=title_seed, tier="judge")
 
         image_url = ""
         diagnosis_summary = None
@@ -488,6 +488,8 @@ def chat_send_api(request: HttpRequest) -> JsonResponse:
         elif has_prior_context:
             stage_directive = (
                 "\n[CHỈ THỊ LƯỢT NÀY: Bà con đã xác nhận thêm thông tin. "
+                "Nếu bà con chọn 'Tôi không biết', hãy giải thích 1–2 khả năng dễ gặp nhất dựa trên ảnh lá đã gửi, "
+                "hướng dẫn bà con cách tự kiểm tra nhanh ngoài vườn và vẫn đưa ra lời khuyên chăm sóc an toàn. "
                 "Hãy trả lời thật tự nhiên, ấm áp và dễ hiểu (xưng 'mình', gọi 'bà con'), giải thích rõ ràng 3 nội dung: "
                 "(1) Cây có bị bệnh hại không và là bệnh gì, "
                 "(2) Có dấu hiệu thiếu dinh dưỡng kèm theo không, "
@@ -501,14 +503,14 @@ def chat_send_api(request: HttpRequest) -> JsonResponse:
                 "TUYỆT ĐỐI KHÔNG tự bịa triệu chứng lá khi bà con chưa nhắc tới!]"
             )
 
-        # Build message list for Ollama (system + last 12 turns + current turn with stage directive)
-        ollama_msgs = [{"role": "system", "content": load_system_prompt()}]
+        # Build message list for Gemini (Dev console uses judge tier)
+        llm_msgs = [{"role": "system", "content": load_system_prompt()}]
         for m in session["messages"][-12:]:
-            ollama_msgs.append({"role": m["role"], "content": m.get("llm_content") or m["content"]})
-        ollama_msgs.append({"role": "user", "content": llm_user_content + stage_directive})
+            llm_msgs.append({"role": m["role"], "content": m.get("llm_content") or m["content"]})
+        llm_msgs.append({"role": "user", "content": llm_user_content + stage_directive})
 
         t0 = time.perf_counter()
-        reply_text = call_ollama_chat(ollama_msgs, model=DEFAULT_LLM_MODEL)
+        reply_text, used_model = call_gemini_chat(llm_msgs, tier="judge")
         elapsed_ms = round((time.perf_counter() - t0) * 1000, 1)
 
         now_str = datetime.now().strftime("%H:%M:%S")
