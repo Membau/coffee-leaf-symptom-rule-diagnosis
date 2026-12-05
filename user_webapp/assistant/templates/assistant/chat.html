@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CoffeeGPT</title>
+  <style>
+    :root {
+      --bg-main: #212121;
+      --bg-sidebar: #171717;
+      --bg-composer: #2f2f2f;
+      --bg-hover: #2a2a2a;
+      --bg-user-bubble: #2f2f2f;
+      --text-primary: #ececec;
+      --text-secondary: #b4b4b4;
+      --text-muted: #8e8e8e;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --accent-green: #10a37f;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: var(--bg-main);
+      color: var(--text-primary);
+      font-family: ui-sans-serif, -apple-system, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 260px;
+      min-width: 260px;
+      background: var(--bg-sidebar);
+      display: flex;
+      flex-direction: column;
+      padding: 10px 8px;
+      transition: margin-left 0.2s ease;
+      border-right: 1px solid rgba(255, 255, 255, 0.04);
+    }
+    .sidebar.collapsed { margin-left: -260px; }
+
+    .sidebar-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 4px 10px;
+    }
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      transition: background 0.15s, color 0.15s;
+    }
+    .icon-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+    .new-chat-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      color: var(--text-primary);
+      text-decoration: none;
+      font-size: 0.875rem;
+      font-weight: 500;
+      margin-bottom: 12px;
+      transition: background 0.15s;
+    }
+    .new-chat-btn:hover { background: var(--bg-hover); }
+
+    .sidebar-section-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 6px 10px;
+      letter-spacing: 0.02em;
+    }
+
+    .session-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .session-list::-webkit-scrollbar { width: 5px; }
+    .session-list::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+
+    .session-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      color: var(--text-primary);
+      transition: background 0.12s;
+    }
+    .session-item:hover { background: var(--bg-hover); }
+    .session-item.active { background: #212121; }
+    .session-item a {
+      flex: 1;
+      color: inherit;
+      text-decoration: none;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .session-del {
+      opacity: 0;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 4px;
+      font-size: 0.8rem;
+    }
+    .session-item:hover .session-del { opacity: 1; }
+    .session-del:hover { color: #ff6b6b; background: rgba(255, 107, 107, 0.12); }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 8px;
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .footer-link {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.82rem;
+      transition: background 0.12s, color 0.12s;
+    }
+    .footer-link:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+    /* Main Workspace */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      position: relative;
+      background: var(--bg-main);
+    }
+
+    .topbar {
+      height: 54px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .model-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 1.02rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: default;
+    }
+    .model-pill:hover { background: var(--bg-hover); }
+    .model-pill span.sub {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    /* Messages Stream */
+    .chat-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 16px 24px;
+      display: flex;
+      flex-direction: column;
+    }
+    .chat-scroll::-webkit-scrollbar { width: 7px; }
+    .chat-scroll::-webkit-scrollbar-thumb { background: #3a3a3a; border-radius: 6px; }
+
+    .chat-container {
+      width: 100%;
+      max-width: 768px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      flex: 1;
+    }
+
+    /* Welcome Center State (exact ChatGPT centered layout) */
+    .welcome-wrap {
+      margin: auto;
+      width: 100%;
+      max-width: 720px;
+      text-align: center;
+      padding-bottom: 40px;
+    }
+    .welcome-title {
+      font-size: 1.85rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 24px;
+      letter-spacing: -0.01em;
+    }
+    .suggestion-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .suggestion-pill {
+      background: transparent;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .suggestion-pill:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    /* Message Rows */
+    .turn-user {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .user-img {
+      max-width: 260px;
+      max-height: 260px;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      object-fit: cover;
+    }
+    .user-bubble {
+      background: var(--bg-user-bubble);
+      color: var(--text-primary);
+      padding: 10px 18px;
+      border-radius: 22px;
+      max-width: 75%;
+      font-size: 0.96rem;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .turn-assistant {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+    .assistant-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    .assistant-body {
+      flex: 1;
+      min-width: 0;
+      font-size: 0.96rem;
+      line-height: 1.65;
+      color: var(--text-primary);
+    }
+    .assistant-content p { margin-bottom: 10px; }
+    .assistant-content p:last-child { margin-bottom: 0; }
+    .assistant-content ul, .assistant-content ol { margin: 6px 0 10px 22px; }
+    .assistant-content li { margin-bottom: 4px; }
+    .assistant-content strong { color: #fff; font-weight: 600; }
+    .assistant-content code {
+      background: #2f2f2f;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.88em;
+    }
+
+    .diag-summary-chip {
+      margin-top: 6px;
+      background: rgba(16, 163, 127, 0.1);
+      border: 1px solid rgba(16, 163, 127, 0.3);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      color: #c8f0e4;
+      max-width: 75%;
+    }
+
+    .action-bar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 8px;
+    }
+    .act-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      transition: background 0.12s, color 0.12s;
+    }
+    .act-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .act-btn.active-good { color: #10a37f; background: rgba(16, 163, 127, 0.15); }
+    .act-btn.active-bad { color: #ef5350; background: rgba(239, 83, 80, 0.15); }
+
+    /* Interactive Quick-Reply Choices inside Assistant Turn */
+    .qr-card {
+      margin-top: 12px;
+      padding: 12px 14px;
+      background: #282828;
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .qr-q {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+    .qr-opts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .qr-pill {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #1f1f1f;
+      color: var(--text-primary);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .qr-pill:hover { background: #333; border-color: rgba(255, 255, 255, 0.35); }
+    .qr-pill.picked {
+      background: rgba(16, 163, 127, 0.22);
+      border-color: var(--accent-green);
+      color: #a7f3d0;
+      font-weight: 600;
+    }
+    .qr-submit {
+      align-self: flex-start;
+      border: none;
+      background: var(--accent-green);
+      color: #fff;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 2px;
+    }
+    .qr-submit:hover { opacity: 0.9; }
+    .qr-submit:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Composer (exact ChatGPT bottom pill) */
+    .composer-outer {
+      padding: 0 16px 14px;
+      flex-shrink: 0;
+    }
+    .composer-box {
+      max-width: 768px;
+      margin: 0 auto;
+      background: var(--bg-composer);
+      border-radius: 26px;
+      padding: 10px 14px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .attach-preview {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 4px 10px;
+    }
+    .attach-thumb {
+      width: 52px;
+      height: 52px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--border-subtle);
+    }
+    .attach-remove {
+      border: none;
+      background: #424242;
+      color: #fff;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 0.72rem;
+    }
+    .composer-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .plus-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+    .plus-btn:hover { background: #3d3d3d; }
+
+    .composer-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.98rem;
+      line-height: 1.5;
+      resize: none;
+      max-height: 180px;
+      padding: 6px 4px;
+      outline: none;
+    }
+    .composer-input::placeholder { color: var(--text-muted); }
+
+    .send-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: #ffffff;
+      color: #000000;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .send-btn:disabled {
+      background: #676767;
+      color: #2f2f2f;
+      cursor: not-allowed;
+    }
+
+    .disclaimer {
+      text-align: center;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+
+    /* Typing dots */
+    .typing-dots span {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-secondary);
+      margin-right: 4px;
+      animation: bounce 1.2s infinite ease-in-out both;
+    }
+    .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0.5); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    @media (max-width: 768px) {
+      .sidebar { position: fixed; z-index: 50; height: 100vh; }
+      .sidebar:not(.open-mobile) { margin-left: -260px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Sidebar (ChatGPT exact style) -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <button type="button" class="icon-btn" onclick="toggleSidebar()" title="Thu gọn thanh bên">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+            <line x1="9" y1="3" x2="9" y2="21"></line>
+          </svg>
+        </button>
+        <a href="/" class="icon-btn" title="Cuộc trò chuyện mới">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+          </svg>
+        </a>
+      </div>
+
+      <a href="/" class="new-chat-btn">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 20h9"></path>
+          <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+        </svg>
+        Cuộc trò chuyện mới
+      </a>
+
+      <div class="sidebar-section-label">Đoạn chat</div>
+      <div class="session-list">
+        {% for s in sessions %}
+          <div class="session-item {% if active_session and s.session_id == active_session.session_id %}active{% endif %}">
+            <a href="/c/{{ s.session_id }}/" title="{{ s.title }}">{{ s.title }}</a>
+            <form method="post" action="/api/delete/{{ s.session_id }}/" style="margin:0;">
+              {% csrf_token %}
+              <button type="submit" class="session-del" title="Xóa" onclick="return confirm('Xóa cuộc trò chuyện này?');">✕</button>
+            </form>
+          </div>
+        {% empty %}
+          <div style="font-size:0.8rem; color:var(--text-muted); padding:8px 10px;">Chưa có cuộc trò chuyện nào</div>
+        {% endfor %}
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="footer-link" style="cursor:default;">
+          <span style="width:26px; height:26px; border-radius:50%; background:#3a3a3a; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:0.78rem; font-weight:700;">U</span>
+          <span style="color:var(--text-primary); font-weight:500;">Người dùng</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main ChatGPT Area -->
+    <main class="main">
+      <div class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="icon-btn" id="openSidebarBtn" onclick="toggleSidebar()" title="Mở thanh bên" style="display:none;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+              <line x1="9" y1="3" x2="9" y2="21"></line>
+            </svg>
+          </button>
+          <div class="model-pill">
+            CoffeeGPT <span class="sub">{{ llm_model }}</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color:var(--text-muted);">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-scroll" id="chatScroll">
+        <div class="chat-container" id="chatContainer">
+          {% if active_session and active_session.messages %}
+            {% for m in active_session.messages %}
+              {% if m.role == 'user' %}
+                <div class="turn-user">
+                  {% if m.image_url %}
+                    <img src="{{ m.image_url }}" alt="Leaf photo" class="user-img" />
+                  {% endif %}
+                  <div class="user-bubble">{{ m.content }}</div>
+                </div>
+              {% else %}
+                <div class="turn-assistant">
+                  <div class="assistant-avatar">AI</div>
+                  <div class="assistant-body">
+                    <div class="assistant-content" data-raw="{{ m.content|escape }}"></div>
+                    <div class="action-bar">
+                      <button type="button" class="act-btn" title="Sao chép" onclick="copyText(this)">📋</button>
+                      <button type="button" class="act-btn {% if m.rating == 'good' %}active-good{% endif %}" title="Câu trả lời tốt (lưu Fine-tune)"
+                              onclick="rateMsg('{{ active_session.session_id }}', {{ forloop.counter0 }}, 'good', this)">👍</button>
+                      <button type="button" class="act-btn {% if m.rating == 'bad' %}active-bad{% endif %}" title="Câu trả lời chưa chuẩn"
+                              onclick="rateMsg('{{ active_session.session_id }}', {{ forloop.counter0 }}, 'bad', this)">👎</button>
+                    </div>
+                  </div>
+                </div>
+              {% endif %}
+            {% endfor %}
+          {% else %}
+            <div class="welcome-wrap" id="welcomeWrap">
+              <div class="welcome-title">Tôi có thể giúp gì cho vườn cà phê hôm nay?</div>
+              <div class="suggestion-row">
+                <button type="button" class="suggestion-pill" onclick="fillPrompt('Lá già phía trong tán bị vàng đều và rụng sớm là thiếu chất gì?')">Lá già vàng đều là bệnh gì?</button>
+                <button type="button" class="suggestion-pill" onclick="fillPrompt('Phân biệt bệnh gỉ sắt với bệnh đốm mắt cua trên lá cà phê')">Phân biệt Gỉ sắt vs Đốm mắt cua</button>
+                <button type="button" class="suggestion-pill" onclick="fillPrompt('Mép lá già cháy khô nâu sẫm như táp lửa là thiếu dinh dưỡng gì?')">Mép lá già cháy khô nâu sẫm</button>
+                <button type="button" class="suggestion-pill" onclick="fillPrompt('Cành cà phê bị khô từ ngọn kèm vết nâu đen trên quả vào mùa mưa là bệnh gì?')">Khô cành đen quả mùa mưa</button>
+              </div>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Bottom Composer -->
+      <div class="composer-outer">
+        <div class="composer-box">
+          <div class="attach-preview" id="attachPreview">
+            <img id="attachThumb" class="attach-thumb" src="" alt="Preview" />
+            <span id="attachName" style="font-size:0.82rem; color:var(--text-secondary);"></span>
+            <button type="button" class="attach-remove" onclick="clearAttachment()" title="Xóa ảnh">✕</button>
+          </div>
+          <form id="chatForm" class="composer-row" enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="hidden" id="sessionIdInput" name="session_id" value="{% if active_session %}{{ active_session.session_id }}{% endif %}" />
+            <label class="plus-btn" title="Đính kèm ảnh lá cà phê">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              <input type="file" id="imageInput" name="image" accept="image/*" style="display:none;" onchange="onImagePicked(this)" />
+            </label>
+            <textarea id="msgInput" name="message" class="composer-input" rows="1" placeholder="Hỏi bất kỳ điều gì về bệnh cà phê hoặc đính kèm ảnh lá..."></textarea>
+            <button type="submit" id="sendBtn" class="send-btn" disabled title="Gửi">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6">
+                <line x1="12" y1="19" x2="12" y2="5"></line>
+                <polyline points="5 12 12 5 19 12"></polyline>
+              </svg>
+            </button>
+          </form>
+        </div>
+        <div class="disclaimer">CoffeeGPT ({{ llm_model }}) có thể mắc sai sót. Hãy kiểm chứng thực tế tại vườn hoặc hỏi kỹ sư nông nghiệp.</div>
+      </div>
+    </main>
+  </div>
+
+<script>
+const sidebar = document.getElementById('sidebar');
+const openSidebarBtn = document.getElementById('openSidebarBtn');
+const chatScroll = document.getElementById('chatScroll');
+const chatContainer = document.getElementById('chatContainer');
+const chatForm = document.getElementById('chatForm');
+const msgInput = document.getElementById('msgInput');
+const imageInput = document.getElementById('imageInput');
+const sendBtn = document.getElementById('sendBtn');
+const sessionIdInput = document.getElementById('sessionIdInput');
+const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+function toggleSidebar() {
+  if (window.innerWidth <= 768) {
+    sidebar.classList.toggle('open-mobile');
+  } else {
+    sidebar.classList.toggle('collapsed');
+    openSidebarBtn.style.display = sidebar.classList.contains('collapsed') ? 'inline-flex' : 'none';
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// Lightweight safe Markdown renderer matching ChatGPT formatting
+function renderMarkdown(raw) {
+  const lines = escapeHtml(raw).split('\n');
+  let html = '';
+  let inUl = false;
+  let inOl = false;
+  const closeLists = () => {
+    if (inUl) { html += '</ul>'; inUl = false; }
+    if (inOl) { html += '</ol>'; inOl = false; }
+  };
+  for (let line of lines) {
+    if (/^\s*---+\s*$/.test(line)) {
+      closeLists();
+      continue;
+    }
+    line = line
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>');
+    const headingMatch = line.match(/^\s*#{1,4}\s+(.*)$/);
+    const bulletMatch = line.match(/^\s*[-*•]\s+(.*)$/);
+    const numMatch = line.match(/^\s*\d+\.\s+(.*)$/);
+    if (headingMatch) {
+      closeLists();
+      html += `<p><strong>${headingMatch[1]}</strong></p>`;
+    } else if (bulletMatch) {
+      if (inOl) { html += '</ol>'; inOl = false; }
+      if (!inUl) { html += '<ul>'; inUl = true; }
+      html += `<li>${bulletMatch[1]}</li>`;
+    } else if (numMatch) {
+      if (inUl) { html += '</ul>'; inUl = false; }
+      if (!inOl) { html += '<ol>'; inOl = true; }
+      html += `<li>${numMatch[1]}</li>`;
+    } else {
+      closeLists();
+      if (line.trim() !== '') {
+        html += `<p>${line}</p>`;
+      }
+    }
+  }
+  closeLists();
+  return html || '<p></p>';
+}
+
+// Render existing server-loaded assistant messages
+document.querySelectorAll('.assistant-content[data-raw]').forEach(el => {
+  el.innerHTML = renderMarkdown(el.getAttribute('data-raw'));
+});
+chatScroll.scrollTop = chatScroll.scrollHeight;
+
+function updateSendState() {
+  const hasText = msgInput.value.trim().length > 0;
+  const hasImg = imageInput.files && imageInput.files.length > 0;
+  sendBtn.disabled = !(hasText || hasImg);
+}
+
+msgInput.addEventListener('input', () => {
+  msgInput.style.height = 'auto';
+  msgInput.style.height = Math.min(msgInput.scrollHeight, 180) + 'px';
+  updateSendState();
+});
+
+msgInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    if (!sendBtn.disabled) chatForm.requestSubmit();
+  }
+});
+
+function fillPrompt(text) {
+  msgInput.value = text;
+  msgInput.dispatchEvent(new Event('input'));
+  msgInput.focus();
+}
+
+function onImagePicked(input) {
+  if (input.files && input.files[0]) {
+    const file = input.files[0];
+    document.getElementById('attachThumb').src = URL.createObjectURL(file);
+    document.getElementById('attachName').textContent = file.name;
+    document.getElementById('attachPreview').style.display = 'flex';
+  }
+  updateSendState();
+}
+
+function clearAttachment() {
+  imageInput.value = '';
+  document.getElementById('attachPreview').style.display = 'none';
+  updateSendState();
+}
+
+function buildQuickReplyWidget(container, questions) {
+  const card = document.createElement('div');
+  card.className = 'qr-card';
+  const selections = {};
+
+  questions.forEach((qObj, qIdx) => {
+    const group = document.createElement('div');
+    const title = document.createElement('div');
+    title.className = 'qr-q';
+    title.textContent = (questions.length > 1 ? `${qIdx + 1}. ` : '') + qObj.question;
+    group.appendChild(title);
+
+    const optsWrap = document.createElement('div');
+    optsWrap.className = 'qr-opts';
+    (qObj.options || []).forEach(opt => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'qr-pill';
+      btn.textContent = opt;
+      btn.addEventListener('click', () => {
+        optsWrap.querySelectorAll('.qr-pill').forEach(b => b.classList.remove('picked'));
+        btn.classList.add('picked');
+        selections[qIdx] = `${qObj.question} → ${opt}`;
+        submitBtn.disabled = Object.keys(selections).length === 0;
+      });
+      optsWrap.appendChild(btn);
+    });
+    group.appendChild(optsWrap);
+    card.appendChild(group);
+  });
+
+  const submitBtn = document.createElement('button');
+  submitBtn.type = 'button';
+  submitBtn.className = 'qr-submit';
+  submitBtn.textContent = 'Gửi xác nhận →';
+  submitBtn.disabled = true;
+  submitBtn.addEventListener('click', () => {
+    const combined = Object.keys(selections).sort().map(k => selections[k]).join('. ');
+    if (!combined) return;
+    card.remove();
+    msgInput.value = combined;
+    updateSendState();
+    chatForm.requestSubmit();
+  });
+  card.appendChild(submitBtn);
+  container.appendChild(card);
+}
+
+function copyText(btn) {
+  const body = btn.closest('.assistant-body').querySelector('.assistant-content');
+  const txt = body.innerText || '';
+  navigator.clipboard.writeText(txt).then(() => {
+    const orig = btn.textContent;
+    btn.textContent = '✓';
+    setTimeout(() => { btn.textContent = orig; }, 1200);
+  });
+}
+
+async function rateMsg(sessionId, msgIndex, rating, btn) {
+  const resp = await fetch('/api/rate/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+    body: JSON.stringify({ session_id: sessionId, msg_index: msgIndex, rating: rating }),
+  });
+  if (resp.ok) {
+    const bar = btn.parentElement;
+    bar.querySelectorAll('.act-btn').forEach(b => b.classList.remove('active-good', 'active-bad'));
+    btn.classList.add(rating === 'good' ? 'active-good' : 'active-bad');
+  }
+}
+
+chatForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const text = msgInput.value.trim();
+  const hasFile = imageInput.files && imageInput.files.length > 0;
+  if (!text && !hasFile) return;
+
+  const welcome = document.getElementById('welcomeWrap');
+  if (welcome) welcome.remove();
+
+  const formData = new FormData(chatForm);
+  const localImg = hasFile ? URL.createObjectURL(imageInput.files[0]) : '';
+
+  // Render user turn
+  const userTurn = document.createElement('div');
+  userTurn.className = 'turn-user';
+  if (localImg) {
+    userTurn.innerHTML += `<img src="${localImg}" class="user-img" />`;
+  }
+  userTurn.innerHTML += `<div class="user-bubble">${escapeHtml(text || 'Phân tích triệu chứng và chẩn đoán giúp tôi ảnh lá cà phê này.')}</div>`;
+  chatContainer.appendChild(userTurn);
+
+  // Render typing indicator
+  const thinkingTurn = document.createElement('div');
+  thinkingTurn.className = 'turn-assistant';
+  thinkingTurn.innerHTML = `<div class="assistant-avatar">AI</div><div class="assistant-body"><div class="typing-dots"><span></span><span></span><span></span></div></div>`;
+  chatContainer.appendChild(thinkingTurn);
+  chatScroll.scrollTop = chatScroll.scrollHeight;
+
+  msgInput.value = '';
+  msgInput.style.height = 'auto';
+  clearAttachment();
+  sendBtn.disabled = true;
+
+  try {
+    const resp = await fetch('/api/send/', {
+      method: 'POST',
+      headers: { 'X-CSRFToken': csrfToken },
+      body: formData,
+    });
+    const data = await resp.json();
+    thinkingTurn.remove();
+
+    if (!resp.ok || data.error) {
+      const errTurn = document.createElement('div');
+      errTurn.className = 'turn-assistant';
+      errTurn.innerHTML = `<div class="assistant-avatar">AI</div><div class="assistant-body"><div class="assistant-content"><p>Lỗi: ${escapeHtml(data.error || resp.statusText)}</p></div></div>`;
+      chatContainer.appendChild(errTurn);
+    } else {
+      const wasNew = !sessionIdInput.value;
+      sessionIdInput.value = data.session_id;
+
+      const aiTurn = document.createElement('div');
+      aiTurn.className = 'turn-assistant';
+      aiTurn.innerHTML = `
+        <div class="assistant-avatar">AI</div>
+        <div class="assistant-body">
+          <div class="assistant-content">${renderMarkdown(data.assistant_message.content)}</div>
+          <div class="qr-slot"></div>
+          <div class="action-bar">
+            <button type="button" class="act-btn" title="Sao chép" onclick="copyText(this)">📋</button>
+            <button type="button" class="act-btn" title="Câu trả lời tốt (lưu Fine-tune)" onclick="rateMsg('${data.session_id}', ${data.assistant_index}, 'good', this)">👍</button>
+            <button type="button" class="act-btn" title="Câu trả lời chưa chuẩn" onclick="rateMsg('${data.session_id}', ${data.assistant_index}, 'bad', this)">👎</button>
+          </div>
+        </div>`;
+      chatContainer.appendChild(aiTurn);
+
+      const qList = data.assistant_message.quick_questions || [];
+      if (qList.length > 0) {
+        buildQuickReplyWidget(aiTurn.querySelector('.qr-slot'), qList);
+      }
+
+      if (wasNew) {
+        history.replaceState(null, '', '/c/' + data.session_id + '/');
+      }
+    }
+  } catch (err) {
+    thinkingTurn.remove();
+    const errTurn = document.createElement('div');
+    errTurn.className = 'turn-assistant';
+    errTurn.innerHTML = `<div class="assistant-avatar">AI</div><div class="assistant-body"><div class="assistant-content"><p>Lỗi kết nối: ${escapeHtml(err.message)}</p></div></div>`;
+    chatContainer.appendChild(errTurn);
+  } finally {
+    chatScroll.scrollTop = chatScroll.scrollHeight;
+    updateSendState();
+    msgInput.focus();
+  }
+});
+</script>
+</body>
+</html>

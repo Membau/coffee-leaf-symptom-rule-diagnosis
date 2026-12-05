@@ -7,10 +7,14 @@
     <h2 style="margin-bottom:4px;">Nhật ký Dự đoán & Tinh chỉnh (Debug Logs)</h2>
     <div style="font-size:0.85rem; color:var(--muted);">File lưu trữ: <code>{{ log_file_path }}</code> (hiển thị tối đa 100 lượt mới nhất)</div>
   </div>
-  <form method="post" action="/logs/clear/">
-    {% csrf_token %}
-    <button type="submit" class="btn btn-danger" onclick="return confirm('Xóa toàn bộ log debug?');">Xóa toàn bộ log</button>
-  </form>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <a href="/chat/export/" class="btn btn-outline">⬇ Xuất Chat Fine-tune (.jsonl)</a>
+    <a href="/chat/export/?only_good=1" class="btn btn-outline">👍 Chỉ xuất mẫu tốt (.jsonl)</a>
+    <form method="post" action="/logs/clear/" style="margin:0;">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-danger" onclick="return confirm('Xóa toàn bộ log debug?');">Xóa toàn bộ log</button>
+    </form>
+  </div>
 </div>
 
 {% if entries %}
