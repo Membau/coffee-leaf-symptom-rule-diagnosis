@@ -17,7 +17,10 @@ from llm_chat import (
     create_session,
     delete_session,
     export_finetune_jsonl,
+    get_fertilizer_quick_questions,
+    get_realtime_fertilizer_context,
     get_tier_config,
+    is_fertilizer_query,
     list_sessions,
     load_session,
     load_system_prompt,
@@ -116,6 +119,31 @@ CHAT_QUICK_QUESTIONS: Dict[str, Dict[str, Any]] = {
         "priority": 8,
         "question": "Lớp phủ lạ trên cây có màu gì?",
         "options": ["Phấn hồng trên vỏ cành", "Nhung đỏ gạch mặt trên lá", "Muội đen như nhọ nồi / bông trắng", "Tôi không biết"],
+    },
+}
+
+HIGH_CONFIDENCE_THRESHOLD = 0.85
+
+FALLBACK_QUICK_QUESTIONS: Dict[str, Dict[str, Any]] = {
+    "D_rust": {
+        "question": "Lật mặt dưới lá có thấy lớp bột mịn màu vàng cam không?",
+        "options": ["Có lớp bột mịn màu vàng cam", "Không có bột cam, chỉ thấy đốm vàng/nâu", "Tôi không biết"],
+    },
+    "D_cercospora": {
+        "question": "Các đốm tròn trên mặt lá có tâm xám trắng và viền vàng rõ không?",
+        "options": ["Có đốm tròn tâm xám viền vàng", "Không rõ viền vàng, đốm nâu đen lan rộng", "Tôi không biết"],
+    },
+    "D_miner": {
+        "question": "Trên phiến lá có thấy đường đục ngoằn ngoèo màu trắng/nâu nhạt không?",
+        "options": ["Có đường đục ngoằn ngoèo rõ", "Không thấy đường đục, chỉ thấy mảng cháy", "Tôi không biết"],
+    },
+    "D_phoma": {
+        "question": "Mảng cháy nâu đen trên lá có kèm khô cành từ ngọn hoặc đen quả không?",
+        "options": ["Có kèm khô cành / đen quả", "Không, chỉ bị cháy trên lá", "Tôi không biết"],
+    },
+    "_DEFAULT": {
+        "question": "Triệu chứng này xuất hiện chủ yếu ở lá già hay lá non trên cây?",
+        "options": ["Chủ yếu ở lá già tầng dưới", "Chủ yếu ở lá non / đọt non", "Bị rải rác cả lá già và lá non", "Tôi không biết"],
     },
 }
 
@@ -411,6 +439,9 @@ def chat_send_api(request: HttpRequest) -> JsonResponse:
         diagnosis_summary = None
         quick_questions: List[Dict[str, Any]] = []
         context_block = ""
+        is_high_confidence = False
+        is_healthy_only = False
+        is_co_infection = False
 
         if uploaded:
             settings.MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
@@ -448,14 +479,38 @@ def chat_send_api(request: HttpRequest) -> JsonResponse:
                 ],
             }
             clean_sym_names = [d["name_vi"] or d["label_id"] for d in vision_out["detected_symptoms"]]
-            clean_diag_names = [d["diagnosis_vi"] for d in diag_out["data_mined_diagnoses"]]
-            is_healthy_only = detected_ids == ["V_healthy_green"]
+            diags = diag_out["data_mined_diagnoses"]
+            non_healthy_diags = [d for d in diags if d["diagnosis_id"] != "D_healthy"]
+            advisories = diag_out["expert_advisories_and_questions"]
+            secondary_candidates = diag_out.get("secondary_candidates", [])
+            clean_diag_names = [d["diagnosis_vi"] for d in diags]
+            is_healthy_only = detected_ids == ["V_healthy_green"] and not secondary_candidates
 
-            # Pick at most 2 non-overlapping highest-priority short Yes/No or A/B quick-reply questions
-            if not is_healthy_only:
-                adv_ids = {adv["rule_id"] for adv in diag_out["expert_advisories_and_questions"]}
+            high_conf_diags = [
+                d for d in non_healthy_diags if float(d["effective_confidence"]) >= HIGH_CONFIDENCE_THRESHOLD
+            ]
+            is_co_infection = len(high_conf_diags) >= 2
+
+            if is_healthy_only:
+                is_high_confidence = float(vision_out["all_scores"].get("V_healthy_green", 0.0)) >= HIGH_CONFIDENCE_THRESHOLD
+            elif is_co_infection:
+                is_high_confidence = len(advisories) == 0 and not secondary_candidates
+            else:
+                top_conf = float(non_healthy_diags[0]["effective_confidence"]) if non_healthy_diags else 0.0
+                second_conf = float(non_healthy_diags[1]["effective_confidence"]) if len(non_healthy_diags) > 1 else 0.0
+                is_high_confidence = (
+                    bool(non_healthy_diags)
+                    and top_conf >= HIGH_CONFIDENCE_THRESHOLD
+                    and len(advisories) == 0
+                    and not secondary_candidates
+                    and (top_conf - second_conf >= 0.15)
+                )
+
+            # Pick at most 2 non-overlapping highest-priority short Yes/No or A/B quick-reply questions when needed
+            if not is_high_confidence:
+                adv_ids = {adv["rule_id"] for adv in advisories}
                 matched_q = []
-                for adv in diag_out["expert_advisories_and_questions"]:
+                for adv in advisories:
                     rid = adv["rule_id"]
                     if rid == "E05" and "E08" in adv_ids:
                         continue  # Avoid duplicate dieback question when E08 is already present
@@ -465,48 +520,102 @@ def chat_send_api(request: HttpRequest) -> JsonResponse:
                 matched_q.sort(key=lambda x: x[0])
                 quick_questions = [item[1] for item in matched_q[:2]]
 
+                # If borderline secondary co-infection is suspected, add its quick-confirm question
+                existing_q_texts = {q["question"] for q in quick_questions}
+                for sec in secondary_candidates:
+                    if len(quick_questions) >= 2:
+                        break
+                    fb_sec = FALLBACK_QUICK_QUESTIONS.get(sec["diagnosis_id"])
+                    if fb_sec and fb_sec["question"] not in existing_q_texts:
+                        quick_questions.append({"question": fb_sec["question"], "options": fb_sec["options"]})
+                        existing_q_texts.add(fb_sec["question"])
+
+                if not quick_questions:
+                    top_diag_id = non_healthy_diags[0]["diagnosis_id"] if non_healthy_diags else "_DEFAULT"
+                    fb = FALLBACK_QUICK_QUESTIONS.get(top_diag_id, FALLBACK_QUICK_QUESTIONS["_DEFAULT"])
+                    quick_questions = [{"question": fb["question"], "options": fb["options"]}]
+
             q_prompts = [q["question"] for q in quick_questions]
+            sec_names = [s["diagnosis_vi"] for s in secondary_candidates]
             context_block = (
                 "\n\n[THÔNG TIN NỘI BỘ TỪ ẢNH — KHÔNG ĐƯỢC NÊU % HAY MÃ KỸ THUẬT CHO NGƯỜI DÙNG]\n"
                 f"- Dấu hiệu quan sát thấy trên ảnh: {', '.join(clean_sym_names) or 'chưa rõ'}\n"
                 f"- Nhận định sơ bộ: {'; '.join(clean_diag_names) or ('Lá khỏe mạnh' if is_healthy_only else 'chưa xác định rõ')}\n"
-                f"- 1–2 câu hỏi xác minh cần hỏi bà con: {'; '.join(q_prompts) or 'không cần hỏi thêm nếu lá khỏe mạnh'}\n"
+                + ("- Trạng thái: PHÁT HIỆN BỆNH KÉP (ĐỒNG NHIỄM NHIỀU BỆNH CÙNG LÚC)\n" if len(non_healthy_diags) >= 2 else "")
+                + (f"- Nghi ngờ bệnh phụ đi kèm (cần xác minh): {', '.join(sec_names)}\n" if sec_names else "")
+                + f"- Mức độ rõ ràng của chẩn đoán: {'ĐỦ RÕ — KHÔNG CẦN HỎI XÁC MINH' if is_high_confidence else 'CẦN XÁC MINH THÊM'}\n"
+                + (f"- 1–2 câu hỏi xác minh cần hỏi bà con: {'; '.join(q_prompts)}\n" if q_prompts else "")
             )
 
         display_user_text = user_text or "Hãy phân tích triệu chứng và chẩn đoán giúp tôi bức ảnh lá cà phê này."
+        has_prior_context = any(m.get("image_url") for m in session["messages"]) or len(session["messages"]) >= 2
+        is_fert_turn = (not uploaded) and is_fertilizer_query(display_user_text)
+
+        if is_fert_turn:
+            context_block += f"\n\n[{get_realtime_fertilizer_context()}]"
+            if not has_prior_context:
+                quick_questions = get_fertilizer_quick_questions(display_user_text)
+
         llm_user_content = display_user_text + context_block
 
-        # Dynamic stage instruction: 3 distinct cases (1: image uploaded, 2: follow-up answer, 3: normal greeting/text)
-        has_prior_context = any(m.get("image_url") for m in session["messages"]) or len(session["messages"]) >= 2
-        if uploaded:
+        # Dynamic stage instruction: high-conf single / high-conf co-infection / needs confirm / fertilizer / follow-up / text
+        if uploaded and is_high_confidence:
+            if is_healthy_only:
+                stage_directive = (
+                    "\n[LƯỢT 1 — LÁ KHỎE MẠNH RÕ RÀNG: Kết luận lá đang khỏe mạnh ngay câu đầu, "
+                    "không cần hỏi xác minh lại. Gợi ý ngắn 2–3 lưu ý chăm sóc phòng ngừa tại vườn + hỏi thăm nhẹ ở cuối. Không số %.]"
+                )
+            elif is_co_infection:
+                stage_directive = (
+                    "\n[LƯỢT 1 — BỆNH KÉP (ĐỒNG NHIỄM) ĐỦ RÕ: Không cần hỏi xác minh lại. Nêu rõ cả các bệnh đang đồng nhiễm ngay câu đầu, "
+                    "rồi trả lời ấm áp 3 ý: (1) Phân tích từng bệnh hại đang xuất hiện cùng lúc, (2) Thiếu dinh dưỡng kèm theo (nếu có), "
+                    "(3) 3–4 cách chăm sóc và xử lý phối hợp an toàn tại vườn (nhắc không tự ý pha trộn thuốc bừa bãi) + hỏi thăm nhẹ ở cuối. Không số %.]"
+                )
+            else:
+                stage_directive = (
+                    "\n[LƯỢT 1 — CHẨN ĐOÁN ĐỦ RÕ: Không cần hỏi xác minh lại. Nêu kết luận bệnh rõ ràng ngay câu đầu, "
+                    "rồi trả lời ấm áp 3 ý: (1) Bệnh hại, (2) Thiếu dinh dưỡng kèm theo (nếu có), (3) 3–4 cách chăm sóc an toàn tại vườn + hỏi thăm nhẹ ở cuối. Không số %.]"
+                )
+        elif uploaded:
             stage_directive = (
-                "\n[CHỈ THỊ LƯỢT NÀY: Bà con vừa gửi ảnh lá cà phê. "
-                "1) BẮT ĐẦU ngay câu đầu tiên bằng nhận định sơ bộ rõ ràng: lá đang khỏe mạnh hay đang nghi ngờ mắc bệnh gì (dựa trên 'Nhận định sơ bộ' ở trên, KHÔNG nêu số %). "
-                "2) Nếu lá có dấu hiệu bệnh, chỉ hỏi ngắn gọn 1–2 câu dạng Có/Không hoặc chọn nhanh (theo gợi ý ở trên) để bà con bấm chọn xác nhận bên dưới. "
-                "CHƯA viết hướng dẫn xử lý dài dòng ở lượt này.]"
+                "\n[LƯỢT 1 — CẦN XÁC MINH: Nêu nhận định sơ bộ ngắn gọn ngay câu đầu (nhắc rõ nếu nghi ngờ bệnh kép/bệnh phụ đi kèm, không số %); "
+                "chỉ hỏi đúng 1–2 câu xác minh liệt kê bên trên để khớp nút chọn trên giao diện, chưa hướng dẫn dài.]"
             )
+        elif is_fert_turn:
+            if quick_questions:
+                q_fert = "; ".join(q["question"] for q in quick_questions)
+                stage_directive = (
+                    f"\n[TƯ VẤN PHÂN BÓN THEO MÙA VỤ THỰC TẾ: Dựa đúng vào thời gian thực tế (hoặc tháng bà con hỏi) và CHỈ gợi ý trong 3 nhóm NPK cho phép; "
+                    f"nêu gợi ý sơ bộ ngắn gọn theo mùa, sau đó mời bà con chọn nhanh thông tin bổ sung ({q_fert}) ở các nút bên dưới để tư vấn sát đất và tình trạng cây hơn.]"
+                )
+            else:
+                stage_directive = (
+                    "\n[TƯ VẤN PHÂN BÓN CHI TIẾT: Dựa đúng vào thời gian thực tế (hoặc tháng bà con hỏi), loại đất và tình trạng cây; "
+                    "CHỈ gợi ý công thức trong 3 nhóm NPK cho phép (Nhóm I/II/III), kèm lưu ý cách bón theo đất/thời tiết và nguyên tắc chữa bệnh trước nếu cây đang bệnh.]"
+                )
         elif has_prior_context:
             stage_directive = (
-                "\n[CHỈ THỊ LƯỢT NÀY: Bà con đã xác nhận thêm thông tin. "
-                "Nếu bà con chọn 'Tôi không biết', hãy giải thích 1–2 khả năng dễ gặp nhất dựa trên ảnh lá đã gửi, "
-                "hướng dẫn bà con cách tự kiểm tra nhanh ngoài vườn và vẫn đưa ra lời khuyên chăm sóc an toàn. "
-                "Hãy trả lời thật tự nhiên, ấm áp và dễ hiểu (xưng 'mình', gọi 'bà con'), giải thích rõ ràng 3 nội dung: "
-                "(1) Cây có bị bệnh hại không và là bệnh gì, "
-                "(2) Có dấu hiệu thiếu dinh dưỡng kèm theo không, "
-                "(3) 3–4 gợi ý chăm sóc & xử lý cụ thể tại vườn, rồi hỏi thăm nhẹ nhàng ở cuối. KHÔNG viết cộc lốc, KHÔNG dùng số %. ]"
+                "\n[LƯỢT 2 — ĐÃ XÁC NHẬN: Nếu bà con chọn 'Tôi không biết', giải thích 1–2 khả năng dễ gặp nhất và chỉ cách kiểm tra nhanh ngoài vườn. "
+                "Nếu đang tư vấn phân bón thì chốt nhóm NPK phù hợp (CHỈ trong 3 nhóm cho phép) kèm lưu ý theo đất/tình trạng cây; "
+                "nếu đang chẩn đoán bệnh lá thì trả lời ấm áp 3 ý: (1) Bệnh hại, (2) Thiếu dinh dưỡng kèm theo, (3) 3–4 cách chăm sóc tại vườn + hỏi thăm ở cuối. Không số %.]"
             )
         else:
             stage_directive = (
-                "\n[CHỈ THỊ LƯỢT NÀY: Bà con CHƯA gửi ảnh nào. "
-                "Nếu bà con chỉ chào hỏi thì chào lại thân thiện, ngắn gọn và mời bà con gửi ảnh lá cà phê hoặc mô tả triệu chứng đang gặp. "
-                "Nếu bà con đã mô tả triệu chứng bằng chữ, hãy hỏi thêm 1–2 câu làm rõ trước khi kết luận. "
-                "TUYỆT ĐỐI KHÔNG tự bịa triệu chứng lá khi bà con chưa nhắc tới!]"
+                "\n[CHƯA GỬI ẢNH: Nếu chào hỏi thì chào lại ngắn gọn và mời gửi ảnh/mô tả; "
+                "nếu đã mô tả chữ thì hỏi thêm 1–2 câu làm rõ. Không tự bịa triệu chứng.]"
             )
 
         # Build message list for Gemini (Dev console uses judge tier)
-        llm_msgs = [{"role": "system", "content": load_system_prompt()}]
-        for m in session["messages"][-12:]:
-            llm_msgs.append({"role": m["role"], "content": m.get("llm_content") or m["content"]})
+        recent_msgs = session["messages"][-6:]
+        ctx_probe = "\n".join(
+            [llm_user_content] + [str(m.get("llm_content") or m.get("content", "")) for m in recent_msgs[-4:]]
+        )
+        llm_msgs = [{"role": "system", "content": load_system_prompt(context_text=ctx_probe)}]
+        for m in recent_msgs:
+            raw_c = str(m.get("llm_content") or m.get("content", "")).strip()
+            if len(raw_c) > 480:
+                raw_c = raw_c[:480] + "..."
+            llm_msgs.append({"role": m["role"], "content": raw_c})
         llm_msgs.append({"role": "user", "content": llm_user_content + stage_directive})
 
         t0 = time.perf_counter()

@@ -10,4 +10,6 @@ urlpatterns = [
     path("api/referral/", views.referral_api, name="referral_api"),
     path("api/delete/<str:session_id>/", views.chat_delete_api, name="chat_delete_api"),
     path("media/<str:filename>", views.serve_uploaded_image, name="serve_media"),
+    path("logo.png", views.serve_logo, name="site_logo"),
+    path("favicon.ico", views.serve_logo, name="site_favicon"),
 ]

@@ -1,5 +1,6 @@
 import argparse
 import itertools
+import textwrap
 from collections import Counter
 from pathlib import Path
 from typing import Dict, FrozenSet, List, Set, Tuple
@@ -165,11 +166,14 @@ def plot_symptom_disease_heatmap(
             matrix[i, j] = sum(1 for dset in matching if d in dset) / denom
 
     row_labels = [f"{s}\n({symptom_names_vi.get(s, '')})" for s in symptoms]
-    col_labels = [f"{d}\n({DISEASE_NAME_VI.get(d, '')})" for d in diseases]
+    col_labels = [
+        f"{d}\n({textwrap.fill(DISEASE_NAME_VI.get(d, ''), width=22, break_long_words=False)})"
+        for d in diseases
+    ]
 
     df_heat = pd.DataFrame(matrix, index=symptoms, columns=diseases)
 
-    fig, ax = plt.subplots(figsize=(10, max(5.5, len(symptoms) * 0.7)))
+    fig, ax = plt.subplots(figsize=(13.5, max(8.0, len(symptoms) * 0.9)))
     sns.heatmap(
         matrix,
         annot=True,
@@ -177,15 +181,21 @@ def plot_symptom_disease_heatmap(
         cmap="YlOrRd",
         vmin=0.0,
         vmax=1.0,
+        linewidths=0.6,
+        linecolor="white",
+        annot_kws={"size": 10.5, "weight": "bold"},
+        cbar_kws={"shrink": 0.9},
         xticklabels=col_labels,
         yticklabels=row_labels,
         ax=ax,
     )
-    ax.set_title("Xác suất có điều kiện P(Bệnh lý | Triệu chứng thị giác) — Tập Train")
-    ax.set_xlabel("Bệnh lý (Consequent)")
-    ax.set_ylabel("Triệu chứng thị giác (Antecedent)")
-    plt.tight_layout()
-    plt.savefig(out_path, dpi=150)
+    ax.set_xticklabels(ax.get_xticklabels(), rotation=0, ha="center", fontsize=9.5)
+    ax.set_yticklabels(ax.get_yticklabels(), rotation=0, va="center", fontsize=9.5)
+    ax.set_title("Xác suất có điều kiện P(Bệnh lý | Triệu chứng thị giác) — Tập Train", fontsize=13, fontweight="bold", pad=16)
+    ax.set_xlabel("Bệnh lý (Consequent)", fontsize=11, fontweight="bold", labelpad=12)
+    ax.set_ylabel("Triệu chứng thị giác (Antecedent)", fontsize=11, fontweight="bold", labelpad=12)
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=180, bbox_inches="tight", pad_inches=0.25)
     plt.close(fig)
     return df_heat
 

@@ -59,3 +59,4 @@ deploy_user_webapp/
 *.zip
 *.rar
 package_user_webapp.py
+*.docx

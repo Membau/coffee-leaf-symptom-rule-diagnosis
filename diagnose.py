@@ -1,13 +1,12 @@
 import argparse
+import csv
 import json
 import math
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set
 
-import pandas as pd
-
 import config
-from mine_rules import DISEASE_NAME_VI, MINED_RULES_CSV, infer_diseases_from_rules
+from mine_rules import DISEASE_NAME_VI, MINED_RULES_CSV
 
 # Expert rules aligned with benh&dinhduong.docx (AR01-AR16 & Conflict Resolution CR01-CR05)
 EXPERT_FALLBACK_RULES = [
@@ -72,19 +71,66 @@ EXPERT_FALLBACK_RULES = [
 ]
 
 
+SPECIFIC_DISEASE_SYMPTOMS: Dict[str, tuple] = {
+    "V_rust_powder": ("D_rust", "Bệnh gỉ sắt"),
+    "V_eyespot_halo": ("D_cercospora", "Bệnh đốm mắt cua"),
+    "V_white_tunnels": ("D_miner", "Sâu vẽ bùa"),
+    "V_large_necrotic_blight": ("D_phoma", "Bệnh khô cành / Thán thư (Phoma/Colletotrichum)"),
+}
+
+
+def _load_mined_rules_csv(csv_path: Path) -> List[Dict[str, Any]]:
+    """Load association rules CSV using stdlib csv (no pandas dependency)."""
+    rows: List[Dict[str, Any]] = []
+    with csv_path.open("r", encoding="utf-8-sig", newline="") as f:
+        for row in csv.DictReader(f):
+            ants = (row.get("antecedents") or "").strip()
+            ant_len_raw = (row.get("antecedent_len") or "").strip()
+            ant_len = int(float(ant_len_raw)) if ant_len_raw else len([a for a in ants.split(";") if a.strip()])
+            rows.append(
+                {
+                    "rule_id": (row.get("rule_id") or "").strip(),
+                    "antecedents": ants,
+                    "consequent": (row.get("consequent") or "").strip(),
+                    "antecedent_len": ant_len,
+                    "support": float(row.get("support") or 0.0),
+                    "confidence": float(row.get("confidence") or 0.0),
+                    "lift": float(row.get("lift") or 0.0),
+                }
+            )
+    return rows
+
+
 def diagnose_from_symptoms(
     symptoms: List[str],
     mined_rules_csv: Path = MINED_RULES_CSV,
     conf_threshold: float = 0.50,
     symptom_scores: Optional[Dict[str, float]] = None,
+    secondary_threshold: float = 0.30,
 ) -> Dict[str, Any]:
-    """Diagnose diseases using Lift-prioritized Fuzzy Apriori rules + Dominance Check + Expert rules."""
+    """Diagnose single or co-occurring diseases using Lift-prioritized Fuzzy Apriori + Dominance Check + Expert rules."""
     sym_set: Set[str] = {s.strip() for s in symptoms if s.strip()}
     if not mined_rules_csv.is_file():
         raise FileNotFoundError(f"Mined rules file not found: {mined_rules_csv}. Run `python mine_rules.py` first.")
 
-    rules_df = pd.read_csv(mined_rules_csv, encoding="utf-8-sig")
-    pred_diseases, matched_mined = infer_diseases_from_rules(sym_set, rules_df, conf_threshold=conf_threshold)
+    rule_rows = _load_mined_rules_csv(mined_rules_csv)
+
+    # Determine candidate predicted diseases (same semantics as infer_diseases_from_rules, zero pandas)
+    best_rule_per_dis: Dict[str, tuple] = {}
+    for r in rule_rows:
+        ant = {s.strip() for s in r["antecedents"].split(";") if s.strip()}
+        if ant and ant.issubset(sym_set):
+            dis = r["consequent"]
+            sc = (r["confidence"], r["antecedent_len"], r["lift"])
+            if dis not in best_rule_per_dis or sc > best_rule_per_dis[dis][0]:
+                best_rule_per_dis[dis] = (sc, r)
+
+    pred_diseases: Set[str] = {dis for dis, (_, r) in best_rule_per_dis.items() if r["confidence"] >= conf_threshold}
+    if len(pred_diseases) > 1 and "D_healthy" in pred_diseases:
+        pred_diseases.remove("D_healthy")
+    if not pred_diseases and best_rule_per_dis:
+        top_dis = max(best_rule_per_dis.items(), key=lambda kv: kv[1][0])[0]
+        pred_diseases.add(top_dis)
 
     p_brown = float(symptom_scores.get("V_brown_black_spots", 0.0)) if symptom_scores else 0.0
     p_rust = float(symptom_scores.get("V_rust_powder", 0.0)) if symptom_scores else 0.0
@@ -92,13 +138,18 @@ def diagnose_from_symptoms(
     p_blight = float(symptom_scores.get("V_large_necrotic_blight", 0.0)) if symptom_scores else 0.0
     brown_dominates_rust = bool(symptom_scores and p_brown > p_rust and p_rust < 0.75 and p_eyespot < 0.50 and p_blight < 0.50)
 
-    data_mined_diagnoses = []
-    for r in matched_mined:
-        if r["consequent"] not in pred_diseases:
+    # Evaluate all matched rules per disease using effective_confidence so a weaker co-symptom never drags down a strong primary disease
+    best_diag_per_disease: Dict[str, Dict[str, Any]] = {}
+    for row in rule_rows:
+        dis = row["consequent"]
+        if dis not in pred_diseases:
             continue
-        matched_syms = r["antecedents"].split(";")
-        rule_conf = float(r["confidence"])
-        lift = float(r["lift"])
+        matched_syms = [s for s in row["antecedents"].split(";") if s]
+        if not set(matched_syms).issubset(sym_set):
+            continue
+
+        rule_conf = row["confidence"]
+        lift = row["lift"]
 
         if symptom_scores:
             min_sym_prob = min(float(symptom_scores.get(s, 1.0)) for s in matched_syms)
@@ -107,27 +158,30 @@ def diagnose_from_symptoms(
             min_sym_prob = 1.0
             eff_conf = rule_conf
 
-        if r["consequent"] == "D_rust" and (brown_dominates_rust or (symptom_scores and p_rust < 0.30)):
+        if dis == "D_rust" and (brown_dominates_rust or (symptom_scores and p_rust < 0.30)):
             continue
 
         if symptom_scores and eff_conf < conf_threshold:
             continue
 
         rank_score = round(eff_conf * math.log2(1.0 + max(lift, 0.0)), 4)
-        data_mined_diagnoses.append(
-            {
-                "diagnosis_id": r["consequent"],
-                "diagnosis_vi": DISEASE_NAME_VI.get(r["consequent"], r["consequent"]),
-                "rule_id": r["rule_id"],
-                "matched_symptoms": matched_syms,
-                "confidence": rule_conf,
-                "effective_confidence": eff_conf,
-                "min_symptom_prob": round(min_sym_prob, 4),
-                "lift": lift,
-                "support": float(r["support"]),
-                "rank_score": rank_score,
-            }
-        )
+        cand = {
+            "diagnosis_id": dis,
+            "diagnosis_vi": DISEASE_NAME_VI.get(dis, dis),
+            "rule_id": row["rule_id"],
+            "matched_symptoms": matched_syms,
+            "confidence": rule_conf,
+            "effective_confidence": eff_conf,
+            "min_symptom_prob": round(min_sym_prob, 4),
+            "lift": lift,
+            "support": row["support"],
+            "rank_score": rank_score,
+        }
+        prev = best_diag_per_disease.get(dis)
+        if prev is None or (eff_conf, rank_score, lift) > (prev["effective_confidence"], prev["rank_score"], prev["lift"]):
+            best_diag_per_disease[dis] = cand
+
+    data_mined_diagnoses = list(best_diag_per_disease.values())
 
     # Prioritize specific high-Lift diseases over common high-prior diseases
     data_mined_diagnoses.sort(key=lambda x: x["rank_score"], reverse=True)
@@ -150,6 +204,29 @@ def diagnose_from_symptoms(
             },
         )
 
+    # Detect borderline secondary co-infection candidates (specific symptom between secondary_threshold and conf_threshold)
+    detected_diag_ids = {d["diagnosis_id"] for d in data_mined_diagnoses}
+    secondary_candidates: List[Dict[str, Any]] = []
+    if symptom_scores:
+        for sym_id, (diag_id, diag_vi) in SPECIFIC_DISEASE_SYMPTOMS.items():
+            if diag_id in detected_diag_ids:
+                continue
+            if diag_id == "D_rust" and brown_dominates_rust:
+                continue
+            sc = float(symptom_scores.get(sym_id, 0.0))
+            if secondary_threshold <= sc < conf_threshold:
+                secondary_candidates.append(
+                    {
+                        "diagnosis_id": diag_id,
+                        "diagnosis_vi": diag_vi,
+                        "symptom_id": sym_id,
+                        "confidence": round(sc, 4),
+                    }
+                )
+        secondary_candidates.sort(key=lambda x: x["confidence"], reverse=True)
+
+    non_healthy_count = sum(1 for d in data_mined_diagnoses if d["diagnosis_id"] != "D_healthy")
+
     expert_advisories = []
     for er in EXPERT_FALLBACK_RULES:
         excluded = er.get("exclude", set())
@@ -167,6 +244,8 @@ def diagnose_from_symptoms(
     return {
         "input_symptoms": sorted(sym_set),
         "data_mined_diagnoses": data_mined_diagnoses,
+        "co_infection_detected": non_healthy_count >= 2,
+        "secondary_candidates": secondary_candidates,
         "expert_advisories_and_questions": expert_advisories,
     }
 
