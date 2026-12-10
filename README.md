@@ -4,7 +4,7 @@
 
 <p>
   <strong>Hệ thống Hybrid Neuro-Symbolic AI chẩn đoán bệnh hại &amp; thiếu dinh dưỡng cây cà phê Tây Nguyên</strong><br/>
-  Kết hợp <strong>EfficientNet-B0 Multi-label Vision (PyTorch / ONNX Runtime)</strong> · <strong>Apriori Association Rule Mining</strong> · <strong>Google Gemini API (2-Tier)</strong>
+  Kết hợp <strong>EfficientNet-B0 Multi-label Vision (PyTorch / ONNX Runtime)</strong> · <strong>Apriori Association Rule Mining</strong> · <strong>Google Gemini API (2-Tier) + Ollama Fallback</strong>
 </p>
 
 <p>
@@ -132,9 +132,11 @@ flowchart LR
 * **Disentangled V2 Labeling** — Tách rạch ròi *"ổ bột gỉ cam"* (`V_rust_powder`) khỏi *"mảng lá úa vàng"* (`V_yellow_chlorosis`) và *"mảng cháy hoại tử lớn"* (`V_large_necrotic_blight`), loại bỏ nhầm lẫn giữa Thán thư / Đốm mắt cua với Bệnh gỉ sắt.
 * **VLM Teacher–Student Distillation** — Tự động gán nhãn đa triệu chứng qua Ollama (`qwen2.5vl:7b` / `gemma4:12b`) với cơ chế checkpoint & auto-resume sau từng ảnh.
 * **Apriori Association Rule Mining** — Khai phá tự động 50 luật `{Triệu chứng} ⇒ {Bệnh lý}` với đầy đủ độ đo `Support`, `Confidence`, `Lift`, `Conviction`.
-* **Fuzzy Weighted Scoring & Dominance Check** — Xếp hạng luật theo $\text{Effective Conf} \times \log_2(1 + \text{Lift})$ và chặn kết luận Gỉ sắt khi không có bột gỉ cam (`V_rust_powder < 0.30`).
-* **2-Tier Google Gemini API & Mã giới thiệu Giám khảo** — Cấu hình qua `.env`: luồng **Người dùng** dùng mô hình tiết kiệm (`gemini-3.5-flash-lite`) kèm giới hạn **15 lượt/ngày · 10 lượt/phút theo IP**; luồng **Giám khảo** mở khóa qua **Mã giới thiệu** (API key riêng, ưu tiên `gemini-4-hydrogen` với cơ chế tự động fallback mượt mà). Luồng tư vấn 2 bước *Hỏi trước (kèm nút chọn nhanh Có/Không và `"Tôi không biết"`) → Chốt sau* bám sát tri thức nông học Tây Nguyên (`AR01–AR16`, `CR01–CR05`).
-* **Dual Django Web Portals** — Tách biệt hoàn toàn **User Portal (`user_webapp/`, [agri.membau.site](https://agri.membau.site))
+* **Fuzzy Weighted Scoring, Dominance Check & Co-infection (Bệnh kép)** — Xếp hạng luật độc lập theo từng bệnh ($\text{Effective Conf} \times \log_2(1 + \text{Lift})$), hỗ trợ nhận diện **đồng nhiễm nhiều bệnh cùng lúc** và bắt **bệnh phụ cận ngưỡng (`0.30–0.49`)** để xác minh kèm theo; chạy hoàn toàn bằng thư viện chuẩn Python (`csv`, **không phụ thuộc `pandas`**).
+* **Smart Confidence Branching & Quick-Reply Choices** — Khi chẩn đoán đủ rõ (`effective_confidence >= 0.85`, kể cả bệnh kép rõ ràng hoặc lá khỏe), AI kết luận và tư vấn phác đồ 3 ý ngay ở Lượt 1 mà không hỏi thừa; khi còn nhập nhằng hoặc nghi bệnh phụ, luôn hiển thị 1–2 câu hỏi dạng nút chọn nhanh (kèm `"Tôi không biết"`).
+* **Real-time Seasonal NPK Fertilizer Advisor** — Tự động nhận diện tháng/mùa vụ thực tế tại Tây Nguyên để tư vấn đúng 3 nhóm công thức NPK chuyên dùng (**Nhóm I:** `20-5-5`, `22-5-6`, `20-7-7` · T1–T7; **Nhóm II:** `16-16-8`, `17-15-9` · T1–T9; **Nhóm III:** `16-8-16`, `17-7-17` · T9–T11), điều chỉnh theo **loại đất (đỏ bazan / đất xám / pH)**, thời tiết mùa khô–mùa mưa và nguyên tắc *"chữa bệnh trước, bón phân sau"*.
+* **2-Tier Google Gemini API, Priority Queue & Ollama Fallback** — Cấu hình qua `.env`: luồng **Người dùng** dùng `gemini-3.5-flash-lite` (giới hạn **15 lượt/ngày · 10 lượt/phút/IP**); luồng **Giám khảo** mở khóa qua **Mã giới thiệu** (ưu tiên `gemini-4-hydrogen`). Tích hợp **In-Process Priority Queue + Global RPM Throttling** (ưu tiên giám khảo, chống `429` khi tăng tải đột biến mà không cần Redis/Celery), **Dynamic Token Routing** (giảm **~86.3%** tổng token) và **fallback cuối sang Ollama `qwen3:8b`** khi toàn bộ chuỗi Gemini gián đoạn.
+* **Dual Django Web Portals** — Tách biệt hoàn toàn **User Portal (`user_webapp/`, [agri.membau.site](https://agri.membau.site))** thân thiện di động cho bà con nông dân và **Dev/Admin Console (`webapp/`)** cho kỹ sư kiểm tra 3 tầng, luật Apriori, logs và xuất dữ liệu huấn luyện.
 * **Fine-tune Dataset Pipeline** — Tự động lưu toàn bộ lịch sử trò chuyện kèm đánh giá `👍/👎` và xuất file `.jsonl` chuẩn OpenAI/ChatML sẵn sàng cho Unsloth / LoRA.
 * **GPU & Domain-Shift Optimization** — Mixed Precision (`AMP`), Dampened `pos_weight`, `RandomResizedCrop`, `RandomErasing`, và cache ảnh `256×256` tăng tốc huấn luyện 5–8 lần.
 
@@ -155,7 +157,9 @@ Huấn luyện và đánh giá trên **2.979 mẫu** kết hợp từ **RoCoLe**
 | ↳ `Khô cành / Thán thư (Phoma)` | `0.4557` | `0.4368` | **`0.8769`** *(Recall `100%`)* |
 | ↳ `Đốm mắt cua` / `Sâu vẽ bùa` / `Khỏe` | `0.00 / 0.00 / 0.85` | `1.00 / 1.00 / 0.88` | **`1.0000 / 1.0000 / 1.0000`** |
 
-> **Production Runtime (ONNX vs PyTorch):** Kiểm chứng trên ảnh thực tế cho thấy bản **ONNX Runtime** khớp **100%** triệu chứng và chẩn đoán với PyTorch gốc (sai số điểm tối đa `0.000900`), gói đóng gói chỉ **`14.27 MB`** (`26` files) và chạy live ở mức ~**299 MiB RAM** trên container 1 GiB RAM.
+> **Production Runtime (ONNX vs PyTorch) & Token Efficiency:**
+> - **ONNX Runtime** khớp **100%** triệu chứng và chẩn đoán với PyTorch gốc (sai số điểm tối đa `0.000900`), gói đóng gói chỉ **`~14.3 MB`** (`27` files), không cần `torch`/`pandas` và chạy live ở mức ~**299 MiB RAM** trên container 1 GiB RAM.
+> - **Dynamic Prompt Routing** giúp giảm tiêu thụ token ở lượt gửi ảnh Giai đoạn 1 (`gemini-3.5-flash-lite`) từ **`4,233`** xuống **`582` tokens** (**-86.3%**, trong đó input giảm **88.7%** từ `4,134` → `467` tokens, tương đương chỉ ~`11 VNĐ`/lượt trên Paid Tier và `0 VNĐ` trên Free Tier).
 
 <details>
 <summary>📈 Xem chi tiết biểu đồ huấn luyện, Ma trận nhầm lẫn &amp; Heatmap Triệu chứng × Bệnh</summary>
@@ -230,8 +234,8 @@ python mine_rules.py --splits-csv visual_dataset_splits_v2.csv
 ├── evaluate.py                            # Đánh giá Test Set & xuất biểu đồ
 ├── predict.py                             # API nhận diện triệu chứng (JSON)
 ├── mine_rules.py                          # Khai phá luật Apriori + vẽ Heatmap + kiểm chứng Test
-├── diagnose.py                            # Suy diễn Fuzzy Apriori + Dominance Check + E01–E08
-├── llm_chat.py                            # Backend Trợ lý AI (Gemini 2-Tier, Rate Limit, Fine-tune JSONL)
+├── diagnose.py                            # Suy diễn Fuzzy Apriori, Bệnh kép, Dominance Check & E01–E08 (zero pandas)
+├── llm_chat.py                            # Backend AI (Gemini 2-Tier, Priority Queue, Ollama qwen3:8b, NPK thời gian thực)
 ├── package_user_webapp.py                 # Đóng gói bản deploy ONNX siêu nhẹ (deploy_user_webapp.zip)
 ├── .env.example                           # Mẫu biến môi trường Gemini API, Mã giới thiệu & Bảo mật
 ├── user_webapp/                           # 🌐 Web User độc lập (Trợ lý nông nghiệp — https://agri.membau.site)
